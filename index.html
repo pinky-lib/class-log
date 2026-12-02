@@ -190,10 +190,10 @@
       background: var(--primary-light);
     }
     .seat-num {
-      font-size: 0.72rem; color: var(--muted); font-weight: 700; line-height: 1.1;
+      font-size: 0.78rem; color: var(--muted); font-weight: 700; line-height: 1.1;
     }
     .seat-name {
-      font-size: 0.92rem; font-weight: 700; color: var(--text);
+      font-size: 0.98rem; font-weight: 700; color: var(--text);
       margin-top: 2px; line-height: 1.15; word-break: keep-all;
     }
     .badge {
@@ -220,21 +220,36 @@
     /* 學生紀錄區 */
     #student-panel { display: none; }
     .student-header {
-      display: flex; justify-content: space-between; align-items: center;
-      flex-wrap: wrap; gap: 8px;
-      padding-bottom: 10px; margin-bottom: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      padding-bottom: 12px; margin-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
-    .student-title { font-size: 1.15rem; font-weight: 800; }
+    .student-title { font-size: 1.2rem; font-weight: 800; }
     .student-meta {
-      font-size: 0.9rem; color: var(--muted); margin-top: 4px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      font-size: 0.92rem; color: var(--muted); margin-top: 4px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
     }
     .pwd-badge {
       background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
       padding: 2px 8px; border-radius: 6px; font-weight: 700;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem;
     }
+    /* 加大版滿寬關閉按鈕 */
+    .close-panel-btn {
+      width: 100%;
+      padding: 15px 16px;
+      border-radius: 12px;
+      border: none;
+      background: #334155;
+      color: #ffffff;
+      font-size: 1.12rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+    }
+    .close-panel-btn:active { background: #1e293b; transform: scale(0.98); }
+
     .type-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
     .type-btn {
       flex: 1; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
@@ -359,8 +374,10 @@
 
     @media (max-width: 540px) {
       .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
-      .seat-btn { min-height: 50px; padding: 4px 2px; }
-      .seat-name { font-size: 0.82rem; }
+      /* 維持原按鈕高度 50px，壓縮內距以容納更大字體 */
+      .seat-btn { min-height: 50px; padding: 2px 1px; }
+      .seat-num { font-size: 0.85rem; line-height: 1.05; }
+      .seat-name { font-size: 1.05rem; margin-top: 1px; line-height: 1.1; }
       .aisle { font-size: 0.75rem; letter-spacing: 5px; }
       .btn { padding: 7px 8px; font-size: 0.8rem; }
       .top-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; }
@@ -475,7 +492,7 @@
         <div class="student-title" id="stu-title"></div>
         <div class="student-meta" id="stu-meta"></div>
       </div>
-      <button class="btn" id="btn-close-panel">關閉</button>
+      <button class="close-panel-btn" id="btn-close-panel">✕ 關閉並回到座位表</button>
     </div>
 
     <div class="type-toggle">
@@ -622,7 +639,6 @@
     "主動協助同學", "回答/表現優良", "作業進度超前", "協助整理教室"
   ];
 
-  // 各節次時間定義（分鐘制，搭配課前 5 分鐘緩衝）
   const PERIODS = [
     { id: 1, label: "第1節", timeText: "08:20-09:05", startMin: 8 * 60 + 20,  endMin: 9 * 60 + 5 },
     { id: 2, label: "第2節", timeText: "09:15-10:00", startMin: 9 * 60 + 15,  endMin: 10 * 60 + 0 },
@@ -636,7 +652,6 @@
   const PRE_CLASS_BUFFER_MIN = 5;
   const DAY_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
 
-  // 115-1 預設課表（鍵值格式："星期-節次"）
   const DEFAULT_SCHEDULE = {
     "1-5": "804",
     "1-7": "802",
@@ -647,7 +662,6 @@
     "5-7": "907"
   };
 
-  // 電腦教室座位排列（由後排到前排）
   const SEAT_ROWS = [
     [8, 16, 24, null],
     [7, 15, 23, null],
@@ -695,7 +709,6 @@
     return new Date().toLocaleDateString("sv-SE");
   }
 
-  // 取得當下時間對應的課表班級（課前 5 分鐘生效，下課後停止對應）
   function getCurrentScheduledSlot() {
     const now = new Date();
     const day = now.getDay();
@@ -719,7 +732,6 @@
     };
   }
 
-  // 更新「跨節提醒切換列」（不強制切班，讓老師自己按）
   function updateScheduleBanner() {
     const banner = document.getElementById("schedule-banner");
     const classSet = [...new Set(students.map(s => s.className))];
@@ -749,7 +761,6 @@
     updateScheduleBanner();
   });
 
-  // 每 30 秒及手機喚醒時檢查是否進入下一節（只更新提醒列，絕不強制切換）
   setInterval(updateScheduleBanner, 30000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") updateScheduleBanner();
@@ -1071,6 +1082,7 @@
     selectedStudent = null;
     document.getElementById("student-panel").style.display = "none";
     renderSeating();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   function setLogType(type) {
