@@ -117,6 +117,20 @@
     .btn-danger { background: var(--bad); color: #fff; border-color: var(--bad); }
     .btn-good { background: var(--good); color: #fff; border-color: var(--good); }
 
+    /* 當節課提醒切換列 */
+    .schedule-banner {
+      max-width: 900px; margin: 8px auto 0;
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+      background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af;
+      padding: 7px 12px; border-radius: 10px; font-size: 0.88rem; font-weight: 600;
+    }
+    .schedule-banner button {
+      padding: 6px 12px; border-radius: 8px; border: none;
+      background: var(--primary); color: #fff; font-size: 0.85rem; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .schedule-banner button:active { opacity: 0.85; transform: scale(0.97); }
+
     /* 主容器 */
     main { max-width: 900px; margin: 14px auto; padding: 0 10px; }
 
@@ -192,7 +206,7 @@
     .badge-bad { right: -5px; background: var(--bad); }
     .badge-good { left: -5px; background: var(--good); }
 
-    /* 僅保留 25 號下方的單一教師位 */
+    /* 教師位：對應 17 號下方 */
     .podium-row {
       display: grid;
       grid-template-columns: 1fr 1fr 26px 1fr 1fr;
@@ -288,7 +302,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+      background: #fff; border-radius: 16px; width: 100%; max-width: 580px;
       max-height: 90vh; overflow-y: auto; padding: 20px;
       box-shadow: 0 15px 35px rgba(0,0,0,0.25);
     }
@@ -319,12 +333,38 @@
       background: none; border: none; color: var(--bad); font-weight: 700; cursor: pointer; padding: 0;
     }
 
+    /* 課表編輯表格 */
+    .schedule-table {
+      width: 100%; border-collapse: collapse; margin-bottom: 12px;
+      font-size: 0.82rem;
+    }
+    .schedule-table th, .schedule-table td {
+      border: 1px solid var(--border); padding: 4px; text-align: center;
+    }
+    .schedule-table th {
+      background: #f3f4f6; font-weight: 700; color: var(--text);
+    }
+    .schedule-table td.period-col {
+      background: #f9fafb; font-weight: 700; white-space: nowrap;
+      font-size: 0.76rem; color: var(--muted); padding: 4px 5px;
+    }
+    .schedule-table input {
+      width: 100%; padding: 5px 2px; margin: 0; border: 1px solid #e5e7eb;
+      border-radius: 5px; text-align: center; font-size: 0.86rem; font-weight: 700;
+      background: #fff;
+    }
+    .schedule-table input:focus {
+      outline: none; border-color: var(--primary); background: var(--primary-light);
+    }
+
     @media (max-width: 480px) {
       .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
       .seat-btn { min-height: 50px; padding: 4px 2px; }
       .seat-name { font-size: 0.82rem; }
       .aisle { font-size: 0.75rem; letter-spacing: 5px; }
       .btn { padding: 7px 8px; font-size: 0.8rem; }
+      .schedule-table td.period-col { font-size: 0.7rem; }
+      .schedule-table input { font-size: 0.8rem; padding: 4px 1px; }
     }
   </style>
 </head>
@@ -396,6 +436,11 @@
       <button class="btn" id="btn-logout" title="登出 Google 帳號">🚪 登出</button>
     </div>
   </div>
+  <!-- 跨節課提醒列（不強制切換，點了才切） -->
+  <div class="schedule-banner" id="schedule-banner">
+    <span id="schedule-banner-text"></span>
+    <button id="btn-switch-scheduled">切換班級</button>
+  </div>
 </header>
 
 <main>
@@ -411,13 +456,13 @@
 
     <div class="seating-grid" id="seating-grid"></div>
 
-    <!-- 僅保留 17 號下方的單一教師位 -->
+    <!-- 教師位：對應 17 號下方 -->
     <div class="podium-row">
       <div></div>
       <div></div>
       <div></div>
       <div class="teacher-desk">👨‍🏫 教師位</div>
-	  <div></div>
+      <div></div>
     </div>
   </section>
 
@@ -481,10 +526,30 @@
   </div>
 </div>
 
-<!-- 設定彈窗（快捷標籤 + 修改 PIN 碼） -->
+<!-- 設定彈窗（課表 + 快捷標籤 + 修改 PIN 碼） -->
 <div class="modal-backdrop" id="settings-modal">
   <div class="modal">
     <h3>⚙️ 系統設定</h3>
+
+    <p class="hint">
+      <b>🗓️ 個人課表設定（自動對應班級）</b><br>
+      填入班級代碼（如 <code>804</code>、<code>907</code>），空堂留白即可。開啟網頁時會自動帶入當節班級（上課前 5 分鐘生效），操作中跨節只顯示提醒鈕、不強制跳轉。
+    </p>
+    <table class="schedule-table">
+      <thead>
+        <tr>
+          <th>節次</th>
+          <th>一</th>
+          <th>二</th>
+          <th>三</th>
+          <th>四</th>
+          <th>五</th>
+        </tr>
+      </thead>
+      <tbody id="schedule-editor-body"></tbody>
+    </table>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
     <p class="hint"><b>違規快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
     <div class="tag-edit-list" id="edit-bad-tags"></div>
@@ -555,6 +620,31 @@
     "主動協助同學", "回答/表現優良", "作業進度超前", "協助整理教室"
   ];
 
+  // 各節次時間定義（分鐘制，搭配課前 5 分鐘緩衝）
+  const PERIODS = [
+    { id: 1, label: "第1節", timeText: "08:20-09:05", startMin: 8 * 60 + 20,  endMin: 9 * 60 + 5 },
+    { id: 2, label: "第2節", timeText: "09:15-10:00", startMin: 9 * 60 + 15,  endMin: 10 * 60 + 0 },
+    { id: 3, label: "第3節", timeText: "10:10-10:55", startMin: 10 * 60 + 10, endMin: 10 * 60 + 55 },
+    { id: 4, label: "第4節", timeText: "11:05-11:50", startMin: 11 * 60 + 5,  endMin: 11 * 60 + 50 },
+    { id: 5, label: "第5節", timeText: "13:20-14:05", startMin: 13 * 60 + 20, endMin: 14 * 60 + 5 },
+    { id: 6, label: "第6節", timeText: "14:15-15:00", startMin: 14 * 60 + 15, endMin: 15 * 60 + 0 },
+    { id: 7, label: "第7節", timeText: "15:15-16:00", startMin: 15 * 60 + 15, endMin: 16 * 60 + 0 },
+    { id: 8, label: "輔導課", timeText: "16:10-16:55", startMin: 16 * 60 + 10, endMin: 16 * 60 + 55 }
+  ];
+  const PRE_CLASS_BUFFER_MIN = 5;
+  const DAY_NAMES = ["日", "一", "二", "三", "四", "五", "六"];
+
+  // 115-1 預設課表（鍵值格式："星期-節次"）
+  const DEFAULT_SCHEDULE = {
+    "1-5": "804",
+    "1-7": "802",
+    "2-5": "906",
+    "2-7": "905",
+    "5-1": "801",
+    "5-2": "803",
+    "5-7": "907"
+  };
+
   // 電腦教室座位排列（由後排到前排）
   const SEAT_ROWS = [
     [8, 16, 24, null],
@@ -578,7 +668,8 @@
   let config = {
     badTags: [...DEFAULT_BAD_TAGS],
     goodTags: [...DEFAULT_GOOD_TAGS],
-    pinHash: ""
+    pinHash: "",
+    schedule: { ...DEFAULT_SCHEDULE }
   };
   let currentClass = "";
   let selectedStudent = null;
@@ -586,6 +677,8 @@
   let pinBuffer = "";
   let unsubStudents = null;
   let unsubLogs = null;
+  let initialAutoSwitched = false;
+  let activeScheduledClass = "";
 
   async function hashPin(pin) {
     const text = "LTJH_CLASS_LOG_" + pin;
@@ -599,6 +692,66 @@
   function getTodayStr() {
     return new Date().toLocaleDateString("sv-SE");
   }
+
+  // 取得當下時間對應的課表班級（課前 5 分鐘生效，下課後停止對應）
+  function getCurrentScheduledSlot() {
+    const now = new Date();
+    const day = now.getDay(); // 1=週一 ... 5=週五
+    if (day < 1 || day > 5) return null;
+
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const period = PERIODS.find(p =>
+      nowMin >= (p.startMin - PRE_CLASS_BUFFER_MIN) && nowMin <= p.endMin
+    );
+    if (!period) return null;
+
+    const key = `${day}-${period.id}`;
+    const cls = (config.schedule && config.schedule[key] || "").trim();
+    if (!cls) return null;
+
+    return {
+      day,
+      dayText: `週${DAY_NAMES[day]}`,
+      periodLabel: period.label,
+      className: cls
+    };
+  }
+
+  // 更新「跨節提醒切換列」（不強制切班，讓老師自己按）
+  function updateScheduleBanner() {
+    const banner = document.getElementById("schedule-banner");
+    const classSet = [...new Set(students.map(s => s.className))];
+    const slot = getCurrentScheduledSlot();
+
+    if (slot && classSet.includes(slot.className) && slot.className !== currentClass) {
+      activeScheduledClass = slot.className;
+      document.getElementById("schedule-banner-text").textContent =
+        `🕒 ${slot.dayText} ${slot.periodLabel} 應為 ${slot.className} 班`;
+      document.getElementById("btn-switch-scheduled").textContent =
+        `切至 ${slot.className} 班`;
+      banner.style.display = "flex";
+    } else {
+      activeScheduledClass = "";
+      banner.style.display = "none";
+    }
+  }
+
+  document.getElementById("btn-switch-scheduled").addEventListener("click", () => {
+    if (!activeScheduledClass) return;
+    currentClass = activeScheduledClass;
+    localStorage.setItem("last_selected_class", currentClass);
+    document.getElementById("class-select").value = currentClass;
+    selectedStudent = null;
+    document.getElementById("student-panel").style.display = "none";
+    renderSeating();
+    updateScheduleBanner();
+  });
+
+  // 每 30 秒及手機喚醒時檢查是否進入下一節（只更新提醒列，絕不強制切換）
+  setInterval(updateScheduleBanner, 30000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") updateScheduleBanner();
+  });
 
   // ===== 第一關：Google 登入狀態監聽 =====
   const authOverlay = document.getElementById("auth-overlay");
@@ -630,14 +783,15 @@
 
   onAuthStateChanged(auth, async (user) => {
     if (!user) {
-      // 尚未登入：清理監聽並顯示登入畫面
       if (unsubStudents) { unsubStudents(); unsubStudents = null; }
       if (unsubLogs) { unsubLogs(); unsubLogs = null; }
       students = [];
       logs = [];
       selectedStudent = null;
+      initialAutoSwitched = false;
       document.getElementById("student-panel").style.display = "none";
       document.getElementById("pin-overlay").style.display = "none";
+      document.getElementById("schedule-banner").style.display = "none";
 
       authOverlay.style.display = "flex";
       authDesc.textContent = "請先使用授權的教師 Google 帳號登入";
@@ -647,7 +801,6 @@
       return;
     }
 
-    // 已登入 Google，測試讀取設定並驗證 Firestore 規則權限
     authDesc.textContent = `正在驗證權限（${user.email}）...`;
     btnGoogleLogin.style.display = "none";
     authError.textContent = "";
@@ -665,7 +818,6 @@
         document.getElementById("pin-overlay").style.display = "flex";
       }
     } catch (e) {
-      // 若使用非授權的 Gmail 登入，Firestore 規則會阻擋並顯示權限不足
       authDesc.textContent = `目前帳號：${user.email}`;
       authError.textContent = e.code === "permission-denied"
         ? "⚠️ 此 Google 帳號無存取權限，請改用授權的教師帳號登入。"
@@ -682,9 +834,17 @@
       config.badTags = Array.isArray(data.badTags) ? data.badTags : [...DEFAULT_BAD_TAGS];
       config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
       config.pinHash = data.pinHash || "";
+      if (data.schedule === undefined) {
+        // 升級既有設定檔：自動補入預設課表並存回雲端
+        config.schedule = { ...DEFAULT_SCHEDULE };
+        await setDoc(ref, { schedule: config.schedule }, { merge: true });
+      } else {
+        config.schedule = data.schedule || {};
+      }
     } else {
       const defaultHash = await hashPin("8000");
       config.pinHash = defaultHash;
+      config.schedule = { ...DEFAULT_SCHEDULE };
       await setDoc(ref, config);
     }
   }
@@ -732,7 +892,14 @@
   function unlockApp() {
     document.getElementById("pin-overlay").style.display = "none";
     document.getElementById("log-date").value = getTodayStr();
-    if (!unsubStudents) startRealtimeSync();
+    if (!unsubStudents) {
+      startRealtimeSync();
+    } else {
+      // 若為手動鎖定後重新解鎖，重新執行一次開局自動切班
+      initialAutoSwitched = false;
+      renderClassSelect();
+      renderSeating();
+    }
   }
 
   document.getElementById("btn-lock").addEventListener("click", () => {
@@ -775,7 +942,18 @@
     if (classSet.length === 0) {
       select.innerHTML = `<option value="">尚無名單（請點匯入名單）</option>`;
       currentClass = "";
+      updateScheduleBanner();
       return;
+    }
+
+    // 僅在剛開啟網頁／解鎖時自動帶入當節班級一次，之後絕不強行切換
+    if (!initialAutoSwitched) {
+      initialAutoSwitched = true;
+      const slot = getCurrentScheduledSlot();
+      if (slot && classSet.includes(slot.className)) {
+        currentClass = slot.className;
+        localStorage.setItem("last_selected_class", currentClass);
+      }
     }
 
     if (!currentClass || !classSet.includes(currentClass)) {
@@ -786,6 +964,8 @@
     select.innerHTML = classSet.map(c =>
       `<option value="${c}" ${c === currentClass ? "selected" : ""}>${c} 班</option>`
     ).join("");
+
+    updateScheduleBanner();
   }
 
   document.getElementById("class-select").addEventListener("change", (e) => {
@@ -794,6 +974,7 @@
     selectedStudent = null;
     document.getElementById("student-panel").style.display = "none";
     renderSeating();
+    updateScheduleBanner();
   });
 
   function getStudentCounts(studentId) {
@@ -1037,7 +1218,6 @@
       const [studentId, name, grade, classNum, seat, rawPwd = ""] = cols;
       if (!studentId || !name) continue;
 
-      // 若為 1~3 位純數字，自動補前導零成 4 碼（例如 214 -> 0214）
       const password = /^\d{1,3}$/.test(rawPwd) ? rawPwd.padStart(4, "0") : rawPwd;
 
       parsed.push({
@@ -1104,7 +1284,7 @@
     }
   });
 
-  // ===== 設定彈窗（增修標籤 & 修改 PIN 碼） =====
+  // ===== 設定彈窗（課表編輯 + 增修標籤 + 修改 PIN 碼） =====
   let draftBadTags = [];
   let draftGoodTags = [];
 
@@ -1112,9 +1292,27 @@
     draftBadTags = [...config.badTags];
     draftGoodTags = [...config.goodTags];
     document.getElementById("new-pin-input").value = "";
+    renderScheduleEditor();
     renderTagEditors();
     openModal("settings-modal");
   });
+
+  function renderScheduleEditor() {
+    const tbody = document.getElementById("schedule-editor-body");
+    tbody.innerHTML = PERIODS.map(p => {
+      const cells = [1, 2, 3, 4, 5].map(day => {
+        const key = `${day}-${p.id}`;
+        const val = (config.schedule && config.schedule[key]) || "";
+        return `<td><input type="text" data-slot="${key}" value="${escapeHtml(val)}" maxlength="6" placeholder="-" /></td>`;
+      }).join("");
+      return `
+        <tr>
+          <td class="period-col">${p.label}<br><span style="font-weight:400; font-size:0.68rem;">${p.timeText}</span></td>
+          ${cells}
+        </tr>
+      `;
+    }).join("");
+  }
 
   function renderTagEditors() {
     const badEl = document.getElementById("edit-bad-tags");
@@ -1164,10 +1362,18 @@
       return alert("新 PIN 碼必須為 4 位數字");
     }
 
+    // 收集課表欄位
+    const newSchedule = {};
+    document.querySelectorAll("#schedule-editor-body input[data-slot]").forEach(inp => {
+      const val = inp.value.trim();
+      if (val) newSchedule[inp.dataset.slot] = val;
+    });
+
     const updated = {
       badTags: draftBadTags,
       goodTags: draftGoodTags,
-      pinHash: newPin ? await hashPin(newPin) : config.pinHash
+      pinHash: newPin ? await hashPin(newPin) : config.pinHash,
+      schedule: newSchedule
     };
 
     try {
@@ -1177,8 +1383,9 @@
         localStorage.setItem("class_log_unlocked_hash", config.pinHash);
       }
       renderQuickTags();
+      updateScheduleBanner();
       closeModal("settings-modal");
-      alert("✅ 設定已儲存並同步！");
+      alert("✅ 設定與課表已儲存並同步！");
     } catch (e) {
       alert("儲存設定失敗：" + e.message);
     }
