@@ -106,7 +106,7 @@
       border: 2px solid var(--primary); border-radius: 10px;
       background: #fff; color: var(--text);
     }
-    .top-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .top-actions { display: flex; gap: 5px; flex-wrap: nowrap; }
     .btn {
       padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border);
       background: #fff; color: var(--text); font-size: 0.86rem; font-weight: 600;
@@ -357,12 +357,14 @@
       outline: none; border-color: var(--primary); background: var(--primary-light);
     }
 
-    @media (max-width: 480px) {
+    @media (max-width: 540px) {
       .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
       .seat-btn { min-height: 50px; padding: 4px 2px; }
       .seat-name { font-size: 0.82rem; }
       .aisle { font-size: 0.75rem; letter-spacing: 5px; }
       .btn { padding: 7px 8px; font-size: 0.8rem; }
+      .top-actions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; width: 100%; }
+      .top-actions .btn { padding: 7px 2px; font-size: 0.78rem; text-align: center; }
       .schedule-table td.period-col { font-size: 0.7rem; }
       .schedule-table input { font-size: 0.8rem; padding: 4px 1px; }
     }
@@ -429,8 +431,8 @@
       </select>
     </div>
     <div class="top-actions">
-      <button class="btn" id="btn-import">📥 匯入名單</button>
-      <button class="btn" id="btn-export">📤 匯出CSV</button>
+      <button class="btn" id="btn-import">📥 匯入</button>
+      <button class="btn" id="btn-export">📤 匯出</button>
       <button class="btn" id="btn-settings">⚙️ 設定</button>
       <button class="btn" id="btn-lock">🔒 鎖定</button>
       <button class="btn" id="btn-logout" title="登出 Google 帳號">🚪 登出</button>
@@ -696,7 +698,7 @@
   // 取得當下時間對應的課表班級（課前 5 分鐘生效，下課後停止對應）
   function getCurrentScheduledSlot() {
     const now = new Date();
-    const day = now.getDay(); // 1=週一 ... 5=週五
+    const day = now.getDay();
     if (day < 1 || day > 5) return null;
 
     const nowMin = now.getHours() * 60 + now.getMinutes();
@@ -835,7 +837,6 @@
       config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
       config.pinHash = data.pinHash || "";
       if (data.schedule === undefined) {
-        // 升級既有設定檔：自動補入預設課表並存回雲端
         config.schedule = { ...DEFAULT_SCHEDULE };
         await setDoc(ref, { schedule: config.schedule }, { merge: true });
       } else {
@@ -895,7 +896,6 @@
     if (!unsubStudents) {
       startRealtimeSync();
     } else {
-      // 若為手動鎖定後重新解鎖，重新執行一次開局自動切班
       initialAutoSwitched = false;
       renderClassSelect();
       renderSeating();
@@ -940,13 +940,12 @@
     );
 
     if (classSet.length === 0) {
-      select.innerHTML = `<option value="">尚無名單（請點匯入名單）</option>`;
+      select.innerHTML = `<option value="">尚無名單（請點匯入）</option>`;
       currentClass = "";
       updateScheduleBanner();
       return;
     }
 
-    // 僅在剛開啟網頁／解鎖時自動帶入當節班級一次，之後絕不強行切換
     if (!initialAutoSwitched) {
       initialAutoSwitched = true;
       const slot = getCurrentScheduledSlot();
@@ -1362,7 +1361,6 @@
       return alert("新 PIN 碼必須為 4 位數字");
     }
 
-    // 收集課表欄位
     const newSchedule = {};
     document.querySelectorAll("#schedule-editor-body input[data-slot]").forEach(inp => {
       const val = inp.value.trim();
