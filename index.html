@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>電腦教室學生學習紀錄</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --bad: #dc2626;
+      --bad-bg: #fef2f2;
+      --bad-border: #fecaca;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --good: #16a34a;
+      --good-bg: #f0fdf4;
+      --good-border: #bbf7d0;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+
+    /* PIN 鎖定畫面 */
+    #pin-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: linear-gradient(160deg, #1e3a8a, #0f172a);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .pin-box {
+      background: #fff; border-radius: 20px; padding: 28px 22px;
+      width: 100%; max-width: 340px; text-align: center;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    }
+    .pin-box h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .pin-box p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    .pin-dots {
+      display: flex; justify-content: center; gap: 14px; margin-bottom: 14px;
+    }
+    .pin-dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      border: 2px solid var(--primary); transition: background 0.15s;
+    }
+    .pin-dot.filled { background: var(--primary); }
+    .pin-error { color: var(--bad); font-size: 0.85rem; min-height: 20px; margin-bottom: 8px; }
+    .keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      margin-bottom: 14px;
+    }
+    .key-btn {
+      padding: 15px 0; font-size: 1.35rem; font-weight: 600;
+      border: 1px solid var(--border); border-radius: 12px;
+      background: #f9fafb; color: var(--text); cursor: pointer;
+    }
+    .key-btn:active { background: #e5e7eb; transform: scale(0.97); }
+    .key-btn.action { font-size: 1rem; color: var(--muted); }
+    .remember-row {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 0.9rem; color: var(--muted); cursor: pointer;
+    }
+    .remember-row input { width: 18px; height: 18px; }
+
+    /* 頂部控制列 */
+    header {
+      position: sticky; top: 0; z-index: 100;
+      background: #fff; border-bottom: 1px solid var(--border);
+      padding: 10px 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .top-bar {
+      max-width: 900px; margin: 0 auto;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between;
+    }
+    .class-picker {
+      display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;
+    }
+    .class-picker select {
+      flex: 1; padding: 9px 12px; font-size: 1rem; font-weight: 600;
+      border: 2px solid var(--primary); border-radius: 10px;
+      background: #fff; color: var(--text);
+    }
+    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn:active { opacity: 0.8; transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-danger { background: var(--bad); color: #fff; border-color: var(--bad); }
+    .btn-good { background: var(--good); color: #fff; border-color: var(--good); }
+
+    /* 主容器 */
+    main { max-width: 900px; margin: 14px auto; padding: 0 10px; }
+
+    .config-warning {
+      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 12px 14px; border-radius: 10px; margin-bottom: 12px;
+      font-size: 0.9rem; display: none;
+    }
+
+    /* 座位表卡片 */
+    .card {
+      background: var(--card); border-radius: 14px;
+      border: 1px solid var(--border); padding: 14px 10px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 10px; padding: 0 4px;
+    }
+    .card-title { font-weight: 700; font-size: 1rem; }
+    .legend { font-size: 0.78rem; color: var(--muted); display: flex; gap: 10px; }
+    .dot-bad { color: var(--bad); font-weight: 700; }
+    .dot-good { color: var(--good); font-weight: 700; }
+
+    .seating-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 26px 1fr 1fr;
+      gap: 6px;
+    }
+    .aisle {
+      grid-column: 3;
+      grid-row: 1 / span 8;
+      display: flex; align-items: center; justify-content: center;
+      background: #f3f4f6; border-radius: 8px;
+      color: var(--muted); font-weight: 700; font-size: 0.85rem;
+      writing-mode: vertical-rl; letter-spacing: 8px;
+      user-select: none;
+    }
+    .seat-btn {
+      position: relative;
+      min-height: 54px;
+      padding: 6px 4px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.12s;
+      text-align: center;
+    }
+    .seat-btn:active { transform: scale(0.96); }
+    .seat-btn.empty {
+      background: #f9fafb; border-style: dashed; color: #9ca3af; cursor: default;
+    }
+    .seat-btn.placeholder {
+      background: transparent; border: none; pointer-events: none;
+    }
+    .seat-btn.warn-1 { background: var(--warn-bg); border-color: var(--warn-border); }
+    .seat-btn.warn-3 { background: var(--bad-bg); border-color: var(--bad-border); }
+    .seat-btn.selected {
+      border: 2.5px solid var(--primary) !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+      background: var(--primary-light);
+    }
+    .seat-num {
+      font-size: 0.72rem; color: var(--muted); font-weight: 700; line-height: 1.1;
+    }
+    .seat-name {
+      font-size: 0.92rem; font-weight: 700; color: var(--text);
+      margin-top: 2px; line-height: 1.15; word-break: keep-all;
+    }
+    .badge {
+      position: absolute; top: -6px;
+      min-width: 19px; height: 19px; padding: 0 4px;
+      border-radius: 10px; font-size: 0.7rem; font-weight: 700;
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .badge-bad { right: -5px; background: var(--bad); }
+    .badge-good { left: -5px; background: var(--good); }
+
+    .podium-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 26px 1fr 1fr;
+      gap: 6px; margin-top: 10px;
+    }
+    .teacher-desk {
+      background: #1e293b; color: #fff; border-radius: 8px;
+      text-align: center; padding: 7px 4px; font-size: 0.8rem; font-weight: 600;
+    }
+    .podium-center {
+      grid-column: 1 / -1;
+      background: #e2e8f0; color: #334155; border-radius: 8px;
+      text-align: center; padding: 7px; font-size: 0.82rem; font-weight: 700;
+      margin-top: 4px;
+    }
+
+    /* 學生紀錄區 */
+    #student-panel { display: none; }
+    .student-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px;
+      padding-bottom: 10px; margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .student-title { font-size: 1.15rem; font-weight: 800; }
+    .student-meta { font-size: 0.85rem; color: var(--muted); }
+    .type-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
+    .type-btn {
+      flex: 1; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
+      border: 2px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .type-btn.active-bad {
+      background: var(--bad-bg); border-color: var(--bad); color: var(--bad);
+    }
+    .type-btn.active-good {
+      background: var(--good-bg); border-color: var(--good); color: var(--good);
+    }
+
+    .form-row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .form-row input[type="date"] {
+      padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; font-family: inherit;
+    }
+    .quick-tags {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px;
+    }
+    .tag-chip {
+      padding: 7px 11px; border-radius: 20px; font-size: 0.86rem; font-weight: 600;
+      border: 1px solid var(--border); background: #f9fafb; cursor: pointer;
+    }
+    .tag-chip.bad-chip { border-color: var(--bad-border); background: var(--bad-bg); color: #991b1b; }
+    .tag-chip.good-chip { border-color: var(--good-border); background: var(--good-bg); color: #166534; }
+    .tag-chip:active { transform: scale(0.95); }
+
+    textarea.note-input {
+      width: 100%; min-height: 70px; padding: 10px;
+      border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 0.95rem; font-family: inherit; resize: vertical;
+      margin-bottom: 10px;
+    }
+    .submit-btn {
+      width: 100%; padding: 12px; font-size: 1rem; border-radius: 10px;
+    }
+
+    /* 歷史紀錄列表 */
+    .history-title {
+      font-weight: 700; font-size: 0.95rem; margin: 16px 0 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border-left: 4px solid var(--border);
+      background: #f9fafb;
+    }
+    .log-item.bad { border-left-color: var(--bad); background: var(--bad-bg); }
+    .log-item.good { border-left-color: var(--good); background: var(--good-bg); }
+    .log-date { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+    .log-text { font-size: 0.95rem; line-height: 1.4; white-space: pre-wrap; }
+    .del-log-btn {
+      background: none; border: none; color: #9ca3af; font-size: 1.1rem;
+      cursor: pointer; padding: 2px 6px;
+    }
+    .del-log-btn:hover { color: var(--bad); }
+
+    /* Modal 彈窗 */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 500;
+      background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 16px; width: 100%; max-width: 560px;
+      max-height: 90vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    }
+    .modal h3 { margin: 0 0 10px; font-size: 1.15rem; }
+    .modal p.hint { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; line-height: 1.5; }
+    .modal textarea, .modal input[type="text"], .modal input[type="password"] {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.9rem; font-family: inherit; margin-bottom: 10px;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .tag-edit-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .tag-edit-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 10px; border-radius: 16px; font-size: 0.85rem;
+      background: #f3f4f6; border: 1px solid var(--border);
+    }
+    .tag-edit-pill button {
+      background: none; border: none; color: var(--bad); font-weight: 700; cursor: pointer; padding: 0;
+    }
+
+    @media (max-width: 480px) {
+      .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
+      .seat-btn { min-height: 50px; padding: 4px 2px; }
+      .seat-name { font-size: 0.82rem; }
+      .aisle { font-size: 0.75rem; letter-spacing: 5px; }
+      .btn { padding: 7px 9px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- PIN 鎖定層 -->
+<div id="pin-overlay">
+  <div class="pin-box">
+    <h2>🔒 教師專用系統</h2>
+    <p>請輸入 4 位數 PIN 碼解鎖</p>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot"></div><div class="pin-dot"></div>
+      <div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="keypad">
+      <button class="key-btn" data-key="1">1</button>
+      <button class="key-btn" data-key="2">2</button>
+      <button class="key-btn" data-key="3">3</button>
+      <button class="key-btn" data-key="4">4</button>
+      <button class="key-btn" data-key="5">5</button>
+      <button class="key-btn" data-key="6">6</button>
+      <button class="key-btn" data-key="7">7</button>
+      <button class="key-btn" data-key="8">8</button>
+      <button class="key-btn" data-key="9">9</button>
+      <button class="key-btn action" data-key="clear">清除</button>
+      <button class="key-btn" data-key="0">0</button>
+      <button class="key-btn action" data-key="back">⌫</button>
+    </div>
+    <label class="remember-row">
+      <input type="checkbox" id="remember-device" checked />
+      記住此裝置（巡堂免重複輸入）
+    </label>
+  </div>
+</div>
+
+<!-- 頂部控制列 -->
+<header>
+  <div class="top-bar">
+    <div class="class-picker">
+      <select id="class-select">
+        <option value="">載入班級中...</option>
+      </select>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="btn-import">📥 匯入名單</button>
+      <button class="btn" id="btn-export">📤 匯出CSV</button>
+      <button class="btn" id="btn-settings">⚙️ 設定</button>
+      <button class="btn" id="btn-lock">🔒 鎖定</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="config-warning" id="config-warning">
+    ⚠️ 尚未填入 Firebase 設定！請編輯 <code>index.html</code> 並填入你新建立的 <code>firebaseConfig</code>，儲存後重新整理即可開始使用。
+  </div>
+
+  <!-- 電腦教室座位表 -->
+  <section class="card">
+    <div class="card-header">
+      <span class="card-title" id="seat-title">電腦教室座位表</span>
+      <div class="legend">
+        <span><span class="dot-good">●</span> 優良</span>
+        <span><span class="dot-bad">●</span> 違規</span>
+      </div>
+    </div>
+
+    <div class="seating-grid" id="seating-grid"></div>
+
+    <!-- 教師座位對應 9 號與 25 號下方 -->
+    <div class="podium-row">
+      <div></div>
+      <div class="teacher-desk">👨‍🏫 教師位</div>
+      <div></div>
+      <div></div>
+      <div class="teacher-desk">👨‍🏫 教師位</div>
+      <div class="podium-center">講台 ／ 白板方向（1、9、17、25 號在最前排）</div>
+    </div>
+  </section>
+
+  <!-- 學生個人紀錄與歷史面板 -->
+  <section class="card" id="student-panel">
+    <div class="student-header">
+      <div>
+        <div class="student-title" id="stu-title"></div>
+        <div class="student-meta" id="stu-meta"></div>
+      </div>
+      <button class="btn" id="btn-close-panel">關閉</button>
+    </div>
+
+    <div class="type-toggle">
+      <button class="type-btn active-bad" id="type-bad">⚠️ 違規紀錄</button>
+      <button class="type-btn" id="type-good">🌟 優良表現</button>
+    </div>
+
+    <div class="form-row">
+      <label for="log-date" style="font-weight:600; font-size:0.9rem;">日期：</label>
+      <input type="date" id="log-date" />
+    </div>
+
+    <div class="quick-tags" id="quick-tags"></div>
+
+    <textarea class="note-input" id="log-note" placeholder="點選上方快捷標籤，或直接輸入學習狀況描述..."></textarea>
+    <button class="btn btn-danger submit-btn" id="btn-save-log">儲存違規紀錄</button>
+
+    <div class="history-title">
+      <span>歷史紀錄</span>
+      <span id="history-count" style="font-size:0.85rem; color:var(--muted);"></span>
+    </div>
+    <div class="history-list" id="history-list"></div>
+  </section>
+</main>
+
+<!-- 匯入名單彈窗 -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal">
+    <h3>📥 匯入學生名單</h3>
+    <p class="hint">
+      請直接從 Excel 複製貼上（欄位順序：<b>學號、姓名、年級、班級、座號</b>）。<br>
+      ※ 若不小心一起複製第 6 欄「身份證字號」，系統會<b>自動過濾丟棄，絕不存入資料庫</b>。<br>
+      ※ 重新匯入會依「學號」更新班級與座號，<b>原本的歷史紀錄會完整保留</b>。
+    </p>
+    <textarea id="import-text" rows="10" placeholder="範例：&#10;113001	王小明	7	01	1&#10;113002	林小華	7	01	2"></textarea>
+    <div id="import-status" style="font-size:0.85rem; color:var(--primary); margin-bottom:8px;"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('import-modal')">取消</button>
+      <button class="btn btn-primary" id="btn-do-import">開始匯入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定彈窗（快捷標籤 + 修改 PIN 碼） -->
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal">
+    <h3>⚙️ 系統設定</h3>
+
+    <p class="hint"><b>違規快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
+    <div class="tag-edit-list" id="edit-bad-tags"></div>
+    <div class="form-row">
+      <input type="text" id="new-bad-tag" placeholder="新增違規標籤..." style="margin:0; flex:1;" />
+      <button class="btn btn-danger" id="btn-add-bad-tag">新增</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+    <p class="hint"><b>優良快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
+    <div class="tag-edit-list" id="edit-good-tags"></div>
+    <div class="form-row">
+      <input type="text" id="new-good-tag" placeholder="新增優良標籤..." style="margin:0; flex:1;" />
+      <button class="btn btn-good" id="btn-add-good-tag">新增</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+    <p class="hint"><b>修改 PIN 碼</b>（輸入 4 位數字，留空則不變更）：</p>
+    <input type="password" id="new-pin-input" maxlength="4" inputmode="numeric" placeholder="輸入新的 4 位數 PIN 碼" />
+
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('settings-modal')">關閉</button>
+      <button class="btn btn-primary" id="btn-save-settings">儲存設定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 匯出 CSV 彈窗 -->
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal">
+    <h3>📤 匯出學習紀錄 (CSV)</h3>
+    <p class="hint">檔案採 UTF-8 (含 BOM) 編碼，Windows Excel 直接點開即可正常顯示中文。</p>
+    <div style="display:flex; flex-direction:column; gap:10px; margin:14px 0;">
+      <button class="btn btn-primary" id="btn-export-current">只匯出「目前班級」的紀錄</button>
+      <button class="btn" id="btn-export-all">匯出「全部班級」的所有紀錄</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('export-modal')">取消</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, doc, setDoc, addDoc, deleteDoc,
+    getDoc, onSnapshot, writeBatch, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // =========================================================
+  // 請將下方 firebaseConfig 替換成你新建立的 Firebase 專案設定
+  // =========================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyDTDFZlfym8CGKbQz466J5v-0paDzRzPLI",
+    authDomain: "class-behavior-log.firebaseapp.com",
+    projectId: "class-behavior-log",
+    storageBucket: "class-behavior-log.firebasestorage.app",
+    messagingSenderId: "741884450327",
+    appId: "1:741884450327:web:cb212ec78cb2bd330f6e52"
+  };
+
+  // 預設快捷標籤（首次啟動時會自動寫入雲端，之後可在網頁「⚙️ 設定」中隨時增修）
+  const DEFAULT_BAD_TAGS = [
+    "玩遊戲", "看影片/逛網頁", "講話干擾", "睡覺", "離座", "未帶用具", "不服管教"
+  ];
+  const DEFAULT_GOOD_TAGS = [
+    "主動協助同學", "回答/表現優良", "作業進度超前", "協助整理教室"
+  ];
+
+  // 電腦教室座位排列（由後排到前排，對應你提供的座位圖）
+  const SEAT_ROWS = [
+    [8, 16, 24, null],
+    [7, 15, 23, null],
+    [6, 14, 22, 30],
+    [5, 13, 21, 29],
+    [4, 12, 20, 28],
+    [3, 11, 19, 27],
+    [2, 10, 18, 26],
+    [1,  9, 17, 25]
+  ];
+
+  // 全域狀態
+  let db = null;
+  let students = [];       // { id(學號), name, grade, classNum, className, seat }
+  let logs = [];           // { id, studentId, date, type('bad'|'good'), note, createdAt }
+  let config = {
+    badTags: [...DEFAULT_BAD_TAGS],
+    goodTags: [...DEFAULT_GOOD_TAGS],
+    pinHash: ""
+  };
+  let currentClass = "";
+  let selectedStudent = null;
+  let currentLogType = "bad";
+  let pinBuffer = "";
+  let dataLoaded = false;
+
+  const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
+  if (isConfigured) {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+  } else {
+    document.getElementById("config-warning").style.display = "block";
+  }
+
+  // SHA-256 雜湊工具（含本機非 HTTPS 環境安全備援）
+  async function hashPin(pin) {
+    const text = "LTJH_CLASS_LOG_" + pin;
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    return btoa(text);
+  }
+
+  // 取得台灣本地今日日期 (YYYY-MM-DD)
+  function getTodayStr() {
+    return new Date().toLocaleDateString("sv-SE");
+  }
+
+  // 載入雲端設定（PIN 雜湊與標籤）
+  async function loadConfig() {
+    if (!db) return;
+    try {
+      const ref = doc(db, "settings", "config");
+      const snap = await getDoc(ref);
+      if (snap.exists()) {
+        const data = snap.data();
+        config.badTags = Array.isArray(data.badTags) ? data.badTags : [...DEFAULT_BAD_TAGS];
+        config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
+        config.pinHash = data.pinHash || "";
+      } else {
+        // 首次使用：初始化預設設定（PIN = 8000）
+        const defaultHash = await hashPin(atob("ODAwMA=="));
+        config.pinHash = defaultHash;
+        await setDoc(ref, config);
+      }
+    } catch (e) {
+      console.error("讀取設定失敗:", e);
+    }
+  }
+
+  // ===== PIN 碼驗證流程 =====
+  async function initAuth() {
+    await loadConfig();
+    const savedHash = localStorage.getItem("class_log_unlocked_hash");
+    const expectedHash = config.pinHash || await hashPin(atob("ODAwMA=="));
+    if (savedHash && savedHash === expectedHash) {
+      unlockApp();
+    }
+  }
+
+  function updatePinDots() {
+    const dots = document.querySelectorAll("#pin-dots .pin-dot");
+    dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
+  }
+
+  document.querySelectorAll(".key-btn").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const key = btn.dataset.key;
+      const errEl = document.getElementById("pin-error");
+      errEl.textContent = "";
+
+      if (key === "clear") {
+        pinBuffer = "";
+      } else if (key === "back") {
+        pinBuffer = pinBuffer.slice(0, -1);
+      } else if (pinBuffer.length < 4) {
+        pinBuffer += key;
+      }
+      updatePinDots();
+
+      if (pinBuffer.length === 4) {
+        const inputHash = await hashPin(pinBuffer);
+        const expectedHash = config.pinHash || await hashPin(atob("ODAwMA=="));
+        if (inputHash === expectedHash) {
+          if (document.getElementById("remember-device").checked) {
+            localStorage.setItem("class_log_unlocked_hash", expectedHash);
+          }
+          pinBuffer = "";
+          updatePinDots();
+          unlockApp();
+        } else {
+          errEl.textContent = "PIN 碼錯誤，請重試";
+          pinBuffer = "";
+          setTimeout(updatePinDots, 200);
+        }
+      }
+    });
+  });
+
+  function unlockApp() {
+    document.getElementById("pin-overlay").style.display = "none";
+    document.getElementById("log-date").value = getTodayStr();
+    if (!dataLoaded && db) {
+      startRealtimeSync();
+      dataLoaded = true;
+    } else if (!db) {
+      renderClassSelect();
+      renderSeating();
+    }
+  }
+
+  document.getElementById("btn-lock").addEventListener("click", () => {
+    localStorage.removeItem("class_log_unlocked_hash");
+    pinBuffer = "";
+    updatePinDots();
+    document.getElementById("pin-error").textContent = "";
+    document.getElementById("pin-overlay").style.display = "flex";
+  });
+
+  // ===== Firebase 即時同步 =====
+  function startRealtimeSync() {
+    onSnapshot(collection(db, "students"), (snap) => {
+      students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderClassSelect();
+      renderSeating();
+      if (selectedStudent) {
+        const updated = students.find(s => s.id === selectedStudent.id);
+        if (updated) selectedStudent = updated;
+      }
+    });
+
+    onSnapshot(collection(db, "logs"), (snap) => {
+      logs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSeating();
+      if (selectedStudent) renderHistory();
+    });
+  }
+
+  // ===== 班級選單與座位表渲染 =====
+  function renderClassSelect() {
+    const select = document.getElementById("class-select");
+    const classSet = [...new Set(students.map(s => s.className))].sort((a, b) =>
+      a.localeCompare(b, "zh-TW", { numeric: true })
+    );
+
+    if (classSet.length === 0) {
+      select.innerHTML = `<option value="">尚無名單（請點匯入名單）</option>`;
+      currentClass = "";
+      return;
+    }
+
+    if (!currentClass || !classSet.includes(currentClass)) {
+      currentClass = localStorage.getItem("last_selected_class");
+      if (!classSet.includes(currentClass)) currentClass = classSet[0];
+    }
+
+    select.innerHTML = classSet.map(c =>
+      `<option value="${c}" ${c === currentClass ? "selected" : ""}>${c} 班</option>`
+    ).join("");
+  }
+
+  document.getElementById("class-select").addEventListener("change", (e) => {
+    currentClass = e.target.value;
+    localStorage.setItem("last_selected_class", currentClass);
+    selectedStudent = null;
+    document.getElementById("student-panel").style.display = "none";
+    renderSeating();
+  });
+
+  function getStudentCounts(studentId) {
+    let bad = 0, good = 0;
+    for (const l of logs) {
+      if (l.studentId === studentId) {
+        if (l.type === "good") good++;
+        else bad++;
+      }
+    }
+    return { bad, good };
+  }
+
+  function renderSeating() {
+    const grid = document.getElementById("seating-grid");
+    document.getElementById("seat-title").textContent = currentClass
+      ? `${currentClass} 班 — 電腦教室座位表`
+      : "電腦教室座位表";
+
+    const classStudents = students.filter(s => s.className === currentClass);
+    const seatMap = new Map();
+    classStudents.forEach(s => seatMap.set(Number(s.seat), s));
+
+    grid.innerHTML = `<div class="aisle">走道</div>`;
+
+    SEAT_ROWS.forEach((row, rIdx) => {
+      // col 位置：左二為 1, 2；右二為 4, 5（第 3 欄為走道）
+      const colIndexes = [1, 2, 4, 5];
+      row.forEach((seatNum, i) => {
+        const el = document.createElement("button");
+        el.style.gridRow = String(rIdx + 1);
+        el.style.gridColumn = String(colIndexes[i]);
+
+        if (seatNum === null) {
+          el.className = "seat-btn placeholder";
+          el.disabled = true;
+          grid.appendChild(el);
+          return;
+        }
+
+        const stu = seatMap.get(seatNum);
+        if (!stu) {
+          el.className = "seat-btn empty";
+          el.disabled = true;
+          el.innerHTML = `<span class="seat-num">${seatNum}</span><span class="seat-name" style="color:#d1d5db;">空位</span>`;
+          grid.appendChild(el);
+          return;
+        }
+
+        const { bad, good } = getStudentCounts(stu.id);
+        let cls = "seat-btn";
+        if (bad >= 3) cls += " warn-3";
+        else if (bad >= 1) cls += " warn-1";
+        if (selectedStudent && selectedStudent.id === stu.id) cls += " selected";
+        el.className = cls;
+
+        el.innerHTML = `
+          ${good > 0 ? `<span class="badge badge-good">${good}</span>` : ""}
+          ${bad > 0 ? `<span class="badge badge-bad">${bad}</span>` : ""}
+          <span class="seat-num">${seatNum}</span>
+          <span class="seat-name">${escapeHtml(stu.name)}</span>
+        `;
+        el.addEventListener("click", () => selectStudent(stu));
+        grid.appendChild(el);
+      });
+    });
+  }
+
+  // ===== 學生詳情與新增紀錄 =====
+  function selectStudent(stu) {
+    selectedStudent = stu;
+    renderSeating();
+
+    document.getElementById("stu-title").textContent = `${stu.className} 班 ${stu.seat} 號 ${stu.name}`;
+    document.getElementById("stu-meta").textContent = `學號：${stu.id}`;
+    document.getElementById("log-note").value = "";
+    document.getElementById("log-date").value = getTodayStr();
+    setLogType("bad");
+
+    const panel = document.getElementById("student-panel");
+    panel.style.display = "block";
+    renderHistory();
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.getElementById("btn-close-panel").addEventListener("click", () => {
+    selectedStudent = null;
+    document.getElementById("student-panel").style.display = "none";
+    renderSeating();
+  });
+
+  function setLogType(type) {
+    currentLogType = type;
+    const btnBad = document.getElementById("type-bad");
+    const btnGood = document.getElementById("type-good");
+    const saveBtn = document.getElementById("btn-save-log");
+
+    btnBad.className = "type-btn" + (type === "bad" ? " active-bad" : "");
+    btnGood.className = "type-btn" + (type === "good" ? " active-good" : "");
+
+    if (type === "bad") {
+      saveBtn.className = "btn btn-danger submit-btn";
+      saveBtn.textContent = "儲存違規紀錄";
+    } else {
+      saveBtn.className = "btn btn-good submit-btn";
+      saveBtn.textContent = "儲存優良表現";
+    }
+    renderQuickTags();
+  }
+
+  document.getElementById("type-bad").addEventListener("click", () => setLogType("bad"));
+  document.getElementById("type-good").addEventListener("click", () => setLogType("good"));
+
+  function renderQuickTags() {
+    const container = document.getElementById("quick-tags");
+    const list = currentLogType === "bad" ? config.badTags : config.goodTags;
+    const chipCls = currentLogType === "bad" ? "tag-chip bad-chip" : "tag-chip good-chip";
+
+    container.innerHTML = "";
+    list.forEach(tag => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = chipCls;
+      btn.textContent = "+ " + tag;
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("log-note");
+        const cur = input.value.trim();
+        input.value = cur ? `${cur}、${tag}` : tag;
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  document.getElementById("btn-save-log").addEventListener("click", async () => {
+    if (!db) return alert("請先完成 Firebase 設定");
+    if (!selectedStudent) return;
+
+    const note = document.getElementById("log-note").value.trim();
+    const date = document.getElementById("log-date").value || getTodayStr();
+    if (!note) return alert("請點選快捷標籤或輸入文字描述");
+
+    const btn = document.getElementById("btn-save-log");
+    btn.disabled = true;
+    try {
+      await addDoc(collection(db, "logs"), {
+        studentId: selectedStudent.id,
+        date,
+        type: currentLogType,
+        note,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("log-note").value = "";
+    } catch (e) {
+      alert("儲存失敗：" + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function renderHistory() {
+    if (!selectedStudent) return;
+    const listEl = document.getElementById("history-list");
+    const stuLogs = logs
+      .filter(l => l.studentId === selectedStudent.id)
+      .sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        const ta = a.createdAt?.seconds || 0;
+        const tb = b.createdAt?.seconds || 0;
+        return tb - ta;
+      });
+
+    const badCount = stuLogs.filter(l => l.type !== "good").length;
+    const goodCount = stuLogs.filter(l => l.type === "good").length;
+    document.getElementById("history-count").textContent =
+      `共 ${stuLogs.length} 筆（違規 ${badCount} ／ 優良 ${goodCount}）`;
+
+    if (stuLogs.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:18px; font-size:0.9rem;">目前尚無任何紀錄</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    stuLogs.forEach(item => {
+      const div = document.createElement("div");
+      const isGood = item.type === "good";
+      div.className = "log-item " + (isGood ? "good" : "bad");
+      div.innerHTML = `
+        <div style="flex:1;">
+          <div class="log-date">${escapeHtml(item.date)} ・ ${isGood ? "🌟 優良" : "⚠️ 違規"}</div>
+          <div class="log-text">${escapeHtml(item.note)}</div>
+        </div>
+        <button class="del-log-btn" title="刪除此筆紀錄">🗑️</button>
+      `;
+      div.querySelector(".del-log-btn").addEventListener("click", async () => {
+        if (!confirm(`確定刪除這筆紀錄？\n${item.date}：${item.note}`)) return;
+        try {
+          await deleteDoc(doc(db, "logs", item.id));
+        } catch (e) {
+          alert("刪除失敗：" + e.message);
+        }
+      });
+      listEl.appendChild(div);
+    });
+  }
+
+  // ===== 匯入名單（自動過濾身份證字號） =====
+  document.getElementById("btn-import").addEventListener("click", () => {
+    document.getElementById("import-status").textContent = "";
+    openModal("import-modal");
+  });
+
+  function formatClassName(grade, cls) {
+    const g = String(grade).trim();
+    const c = String(cls).trim();
+    if (c.length >= 3 && c.startsWith(g)) return c; // 例如年級 7、班級 701 -> 701
+    if (/^\d+$/.test(g) && /^\d+$/.test(c)) return g + c.padStart(2, "0"); // 7, 1 -> 701
+    return `${g}${c}`;
+  }
+
+  document.getElementById("btn-do-import").addEventListener("click", async () => {
+    if (!db) return alert("請先完成 Firebase 設定");
+    const raw = document.getElementById("import-text").value.trim();
+    if (!raw) return alert("請先貼上名單資料");
+
+    const lines = raw.split(/\r?\n/).filter(l => l.trim());
+    const parsed = [];
+
+    for (const line of lines) {
+      const cols = line.split(/\t|,/).map(s => s.trim());
+      if (cols.length < 5) continue;
+      // 自動跳過標題列
+      if (cols[0].includes("學號") || cols[1].includes("姓名")) continue;
+
+      const [studentId, name, grade, classNum, seat] = cols; // 故意只取前 5 欄，丟棄第 6 欄身份證字號
+      if (!studentId || !name) continue;
+      parsed.push({
+        id: studentId,
+        name,
+        grade,
+        classNum,
+        className: formatClassName(grade, classNum),
+        seat: Number(seat) || 0
+      });
+    }
+
+    if (parsed.length === 0) {
+      return alert("無法解析任何學生資料，請確認欄位順序為：學號、姓名、年級、班級、座號");
+    }
+
+    const statusEl = document.getElementById("import-status");
+    const btn = document.getElementById("btn-do-import");
+    btn.disabled = true;
+    statusEl.textContent = `正在寫入 ${parsed.length} 筆資料...`;
+
+    try {
+      // Firestore 單次批次上限 500 筆，分批每 400 筆寫入
+      for (let i = 0; i < parsed.length; i += 400) {
+        const batch = writeBatch(db);
+        const chunk = parsed.slice(i, i + 400);
+        chunk.forEach(stu => {
+          const { id, ...data } = stu;
+          batch.set(doc(db, "students", id), data, { merge: true });
+        });
+        await batch.commit();
+      }
+      statusEl.textContent = `✅ 成功匯入 ${parsed.length} 位學生！`;
+      document.getElementById("import-text").value = "";
+      setTimeout(() => closeModal("import-modal"), 1000);
+    } catch (e) {
+      alert("匯入失敗：" + e.message);
+      statusEl.textContent = "";
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ===== 設定彈窗（增修標籤 & 修改 PIN 碼） =====
+  let draftBadTags = [];
+  let draftGoodTags = [];
+
+  document.getElementById("btn-settings").addEventListener("click", () => {
+    draftBadTags = [...config.badTags];
+    draftGoodTags = [...config.goodTags];
+    document.getElementById("new-pin-input").value = "";
+    renderTagEditors();
+    openModal("settings-modal");
+  });
+
+  function renderTagEditors() {
+    const badEl = document.getElementById("edit-bad-tags");
+    const goodEl = document.getElementById("edit-good-tags");
+
+    badEl.innerHTML = draftBadTags.map((t, i) =>
+      `<span class="tag-edit-pill">${escapeHtml(t)} <button data-type="bad" data-idx="${i}">✕</button></span>`
+    ).join("");
+
+    goodEl.innerHTML = draftGoodTags.map((t, i) =>
+      `<span class="tag-edit-pill">${escapeHtml(t)} <button data-type="good" data-idx="${i}">✕</button></span>`
+    ).join("");
+
+    document.querySelectorAll(".tag-edit-pill button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.idx);
+        if (btn.dataset.type === "bad") draftBadTags.splice(idx, 1);
+        else draftGoodTags.splice(idx, 1);
+        renderTagEditors();
+      });
+    });
+  }
+
+  document.getElementById("btn-add-bad-tag").addEventListener("click", () => {
+    const input = document.getElementById("new-bad-tag");
+    const val = input.value.trim();
+    if (val && !draftBadTags.includes(val)) {
+      draftBadTags.push(val);
+      input.value = "";
+      renderTagEditors();
+    }
+  });
+
+  document.getElementById("btn-add-good-tag").addEventListener("click", () => {
+    const input = document.getElementById("new-good-tag");
+    const val = input.value.trim();
+    if (val && !draftGoodTags.includes(val)) {
+      draftGoodTags.push(val);
+      input.value = "";
+      renderTagEditors();
+    }
+  });
+
+  document.getElementById("btn-save-settings").addEventListener("click", async () => {
+    if (!db) return alert("請先完成 Firebase 設定");
+    const newPin = document.getElementById("new-pin-input").value.trim();
+    if (newPin && !/^\d{4}$/.test(newPin)) {
+      return alert("新 PIN 碼必須為 4 位數字");
+    }
+
+    const updated = {
+      badTags: draftBadTags,
+      goodTags: draftGoodTags,
+      pinHash: newPin ? await hashPin(newPin) : config.pinHash
+    };
+
+    try {
+      await setDoc(doc(db, "settings", "config"), updated);
+      config = updated;
+      if (newPin) {
+        localStorage.setItem("class_log_unlocked_hash", config.pinHash);
+      }
+      renderQuickTags();
+      closeModal("settings-modal");
+      alert("✅ 設定已儲存並同步！");
+    } catch (e) {
+      alert("儲存設定失敗：" + e.message);
+    }
+  });
+
+  // ===== 匯出 CSV =====
+  document.getElementById("btn-export").addEventListener("click", () => openModal("export-modal"));
+
+  function exportCsv(onlyCurrentClass) {
+    const stuMap = new Map(students.map(s => [s.id, s]));
+    const rows = logs
+      .map(l => {
+        const s = stuMap.get(l.studentId) || { className: "未知", seat: "", name: "未知" };
+        return { ...l, ...s };
+      })
+      .filter(r => !onlyCurrentClass || r.className === currentClass)
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    if (rows.length === 0) return alert("目前沒有可匯出的紀錄");
+
+    const header = ["日期", "班級", "座號", "學號", "姓名", "類型", "紀錄內容"];
+    const csvLines = [header.join(",")];
+    rows.forEach(r => {
+      const cols = [
+        r.date,
+        r.className,
+        r.seat,
+        r.studentId,
+        r.name,
+        r.type === "good" ? "優良" : "違規",
+        r.note
+      ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
+      csvLines.push(cols.join(","));
+    });
+
+    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const prefix = onlyCurrentClass ? `${currentClass}班_` : "全校_";
+    a.download = `${prefix}學習紀錄_${getTodayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    closeModal("export-modal");
+  }
+
+  document.getElementById("btn-export-current").addEventListener("click", () => exportCsv(true));
+  document.getElementById("btn-export-all").addEventListener("click", () => exportCsv(false));
+
+  // Modal 開關與工具
+  window.openModal = (id) => document.getElementById(id).classList.add("open");
+  window.closeModal = (id) => document.getElementById(id).classList.remove("open");
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  // 啟動
+  initAuth();
+</script>
+</body>
+</html>
