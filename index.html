@@ -134,18 +134,18 @@
     /* 主容器 */
     main { max-width: 900px; margin: 10px auto; padding: 0 10px; }
 
-    /* 本班教學進度／備忘便條（預設單行收合，點開顯示全部） */
+    /* 本班教學進度／備忘便條（預設 2 行收合，點開顯示 8 行） */
     .memo-card {
       background: #fffbeb;
       border: 1.5px solid #fcd34d;
       border-radius: 11px;
-      padding: 7px 10px;
+      padding: 8px 10px;
       margin-bottom: 10px;
       box-shadow: 0 2px 5px rgba(217, 119, 6, 0.08);
     }
     .memo-view {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 8px;
       cursor: pointer;
@@ -153,11 +153,14 @@
     .memo-content-wrap {
       flex: 1;
       min-width: 0;
-      white-space: nowrap;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
       overflow: hidden;
-      text-overflow: ellipsis;
       font-size: 0.9rem;
-      line-height: 1.4;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .memo-label {
       display: inline;
@@ -179,9 +182,10 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      padding-top: 1px;
     }
     .memo-chevron {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: #b45309;
       transition: transform 0.15s;
       user-select: none;
@@ -199,28 +203,17 @@
     }
     .memo-edit-btn:active { background: #fde68a; transform: scale(0.96); }
 
-    /* 展開狀態 */
+    /* 展開狀態：最多顯示 8 行，超過可於框內上下捲動 */
     .memo-card.expanded {
       padding: 10px 12px;
     }
-    .memo-card.expanded .memo-view {
-      align-items: flex-start;
-    }
     .memo-card.expanded .memo-content-wrap {
-      white-space: normal;
-      overflow: visible;
-      text-overflow: clip;
-    }
-    .memo-card.expanded .memo-label {
       display: block;
-      font-size: 0.8rem;
-      margin-bottom: 4px;
-    }
-    .memo-card.expanded .memo-text {
-      display: block;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 0.94rem;
+      -webkit-line-clamp: unset;
+      max-height: calc(1.45em * 8);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-size: 0.92rem;
     }
     .memo-card.expanded .memo-chevron {
       transform: rotate(180deg);
@@ -231,12 +224,13 @@
     }
     .memo-editor textarea {
       width: 100%;
-      min-height: 74px;
+      min-height: calc(1.45em * 8 + 16px);
       padding: 8px 10px;
       border: 1.5px solid #f59e0b;
       border-radius: 8px;
       background: #fff;
       font-size: 0.94rem;
+      line-height: 1.45;
       font-family: inherit;
       color: var(--text);
       resize: vertical;
@@ -577,13 +571,10 @@
 </header>
 
 <main>
-  <!-- 本班教學進度／備忘便條（預設單行收合，點開顯示全部） -->
+  <!-- 本班教學進度／備忘便條（預設 2 行收合，點開顯示 8 行） -->
   <section class="memo-card" id="memo-card" style="display:none;">
     <div class="memo-view" id="memo-view">
-      <div class="memo-content-wrap">
-        <span class="memo-label" id="memo-label">📌 進度：</span>
-        <span class="memo-text empty" id="memo-text">點此新增本班教學進度或備忘...</span>
-      </div>
+      <div class="memo-content-wrap"><span class="memo-label" id="memo-label">📌 進度：</span><span class="memo-text empty" id="memo-text">點此新增本班教學進度或備忘...</span></div>
       <div class="memo-actions">
         <span class="memo-chevron" id="memo-chevron" style="display:none;">▾</span>
         <button class="memo-edit-btn" id="btn-edit-memo" type="button" title="編輯便條">✏️</button>
@@ -591,7 +582,7 @@
     </div>
     <div class="memo-editor" id="memo-editor">
       <div style="font-size:0.82rem; font-weight:800; color:#b45309; margin-bottom:6px;" id="memo-editor-label">📌 編輯本班教學進度／備忘</div>
-      <textarea id="memo-input" placeholder="例如：上次教到 Python 迴圈第 3 題，下次先檢討作業；14 號機滑鼠接觸不良"></textarea>
+      <textarea id="memo-input" rows="8" placeholder="例如：上次教到 Python 迴圈第 3 題，下次先檢討作業；14 號機滑鼠接觸不良"></textarea>
       <div class="memo-editor-actions">
         <button class="btn" id="btn-cancel-memo" type="button">取消</button>
         <button class="btn btn-primary" id="btn-save-memo" type="button">儲存便條</button>
@@ -907,7 +898,7 @@
     if (document.visibilityState === "visible") updateScheduleBanner();
   });
 
-  // ===== 本班教學進度／備忘便條（單行收合 / 點擊展開） =====
+  // ===== 本班教學進度／備忘便條（預設 2 行收合 / 點擊展開 8 行） =====
   function renderClassMemo() {
     const card = document.getElementById("memo-card");
     if (!currentClass) {
@@ -949,7 +940,7 @@
     document.getElementById("memo-view").style.display = "flex";
   }
 
-  // 點擊便條：有內容就展開／收合；無內容直接進入編輯
+  // 點擊便條：有內容就展開 8 行／收合回 2 行；無內容直接進入編輯
   document.getElementById("memo-view").addEventListener("click", () => {
     const noteStr = (classNotes[currentClass]?.note || "").trim();
     if (!noteStr) {
