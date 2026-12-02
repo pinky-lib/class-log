@@ -32,20 +32,34 @@
       padding-bottom: 40px;
     }
 
-    /* PIN 鎖定畫面 */
-    #pin-overlay {
+    /* 驗證與 PIN 鎖定遮罩 */
+    .full-overlay {
       position: fixed; inset: 0; z-index: 9999;
       background: linear-gradient(160deg, #1e3a8a, #0f172a);
       display: flex; align-items: center; justify-content: center;
       padding: 20px;
     }
-    .pin-box {
+    .auth-box {
       background: #fff; border-radius: 20px; padding: 28px 22px;
-      width: 100%; max-width: 340px; text-align: center;
+      width: 100%; max-width: 350px; text-align: center;
       box-shadow: 0 20px 40px rgba(0,0,0,0.3);
     }
-    .pin-box h2 { margin: 0 0 6px; font-size: 1.25rem; }
-    .pin-box p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; }
+    .auth-box h2 { margin: 0 0 8px; font-size: 1.25rem; }
+    .auth-box p { margin: 0 0 18px; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+    .google-btn {
+      width: 100%; padding: 13px 16px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: #fff;
+      font-size: 1rem; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .google-btn:active { background: #f3f4f6; transform: scale(0.98); }
+    .auth-error {
+      color: var(--bad); font-size: 0.86rem; margin-top: 12px;
+      line-height: 1.4; min-height: 20px;
+    }
+
+    /* PIN 鍵盤 */
     .pin-dots {
       display: flex; justify-content: center; gap: 14px; margin-bottom: 14px;
     }
@@ -85,17 +99,17 @@
       justify-content: space-between;
     }
     .class-picker {
-      display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;
+      display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px;
     }
     .class-picker select {
-      flex: 1; padding: 9px 12px; font-size: 1rem; font-weight: 600;
+      flex: 1; padding: 9px 10px; font-size: 1rem; font-weight: 700;
       border: 2px solid var(--primary); border-radius: 10px;
       background: #fff; color: var(--text);
     }
-    .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .top-actions { display: flex; gap: 5px; flex-wrap: wrap; }
     .btn {
-      padding: 8px 12px; border-radius: 9px; border: 1px solid var(--border);
-      background: #fff; color: var(--text); font-size: 0.88rem; font-weight: 600;
+      padding: 8px 11px; border-radius: 9px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-size: 0.86rem; font-weight: 600;
       cursor: pointer; white-space: nowrap;
     }
     .btn:active { opacity: 0.8; transform: scale(0.98); }
@@ -105,12 +119,6 @@
 
     /* 主容器 */
     main { max-width: 900px; margin: 14px auto; padding: 0 10px; }
-
-    .config-warning {
-      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
-      padding: 12px 14px; border-radius: 10px; margin-bottom: 12px;
-      font-size: 0.9rem; display: none;
-    }
 
     /* 座位表卡片 */
     .card {
@@ -184,20 +192,15 @@
     .badge-bad { right: -5px; background: var(--bad); }
     .badge-good { left: -5px; background: var(--good); }
 
+    /* 僅保留 25 號下方的單一教師位 */
     .podium-row {
       display: grid;
       grid-template-columns: 1fr 1fr 26px 1fr 1fr;
-      gap: 6px; margin-top: 10px;
+      gap: 6px; margin-top: 8px;
     }
     .teacher-desk {
       background: #1e293b; color: #fff; border-radius: 8px;
       text-align: center; padding: 7px 4px; font-size: 0.8rem; font-weight: 600;
-    }
-    .podium-center {
-      grid-column: 1 / -1;
-      background: #e2e8f0; color: #334155; border-radius: 8px;
-      text-align: center; padding: 7px; font-size: 0.82rem; font-weight: 700;
-      margin-top: 4px;
     }
 
     /* 學生紀錄區 */
@@ -209,7 +212,15 @@
       border-bottom: 1px solid var(--border);
     }
     .student-title { font-size: 1.15rem; font-weight: 800; }
-    .student-meta { font-size: 0.85rem; color: var(--muted); }
+    .student-meta {
+      font-size: 0.9rem; color: var(--muted); margin-top: 4px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .pwd-badge {
+      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+      padding: 2px 8px; border-radius: 6px; font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92rem;
+    }
     .type-toggle { display: flex; gap: 8px; margin-bottom: 10px; }
     .type-btn {
       flex: 1; padding: 10px; border-radius: 10px; font-size: 0.95rem; font-weight: 700;
@@ -287,6 +298,16 @@
       width: 100%; padding: 9px 10px; border: 1px solid var(--border);
       border-radius: 8px; font-size: 0.9rem; font-family: inherit; margin-bottom: 10px;
     }
+    .import-mode-group {
+      display: flex; flex-direction: column; gap: 8px;
+      background: #f8fafc; border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+    }
+    .import-mode-option {
+      display: flex; align-items: flex-start; gap: 8px;
+      font-size: 0.88rem; cursor: pointer; line-height: 1.4;
+    }
+    .import-mode-option input { margin-top: 3px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
     .tag-edit-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .tag-edit-pill {
@@ -303,17 +324,36 @@
       .seat-btn { min-height: 50px; padding: 4px 2px; }
       .seat-name { font-size: 0.82rem; }
       .aisle { font-size: 0.75rem; letter-spacing: 5px; }
-      .btn { padding: 7px 9px; font-size: 0.82rem; }
+      .btn { padding: 7px 8px; font-size: 0.8rem; }
     }
   </style>
 </head>
 <body>
 
-<!-- PIN 鎖定層 -->
-<div id="pin-overlay">
-  <div class="pin-box">
-    <h2>🔒 教師專用系統</h2>
-    <p>請輸入 4 位數 PIN 碼解鎖</p>
+<!-- 第一關：Google 帳號驗證遮罩 -->
+<div class="full-overlay" id="auth-overlay">
+  <div class="auth-box">
+    <h2>🏫 電腦教室學習紀錄</h2>
+    <p id="auth-desc">正在檢查登入狀態...</p>
+    <button class="google-btn" id="btn-google-login" style="display:none;">
+      <svg width="20" height="20" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      使用 Google 帳號登入
+    </button>
+    <div class="auth-error" id="auth-error"></div>
+    <button class="btn" id="btn-switch-account" style="display:none; margin-top:10px; width:100%;">切換其他 Google 帳號</button>
+  </div>
+</div>
+
+<!-- 第二關：四碼 PIN 碼鎖定層 -->
+<div class="full-overlay" id="pin-overlay" style="display:none;">
+  <div class="auth-box">
+    <h2>🔒 教師專用快速鎖</h2>
+    <p id="pin-user-label">請輸入 4 位數 PIN 碼解鎖</p>
     <div class="pin-dots" id="pin-dots">
       <div class="pin-dot"></div><div class="pin-dot"></div>
       <div class="pin-dot"></div><div class="pin-dot"></div>
@@ -353,15 +393,12 @@
       <button class="btn" id="btn-export">📤 匯出CSV</button>
       <button class="btn" id="btn-settings">⚙️ 設定</button>
       <button class="btn" id="btn-lock">🔒 鎖定</button>
+      <button class="btn" id="btn-logout" title="登出 Google 帳號">🚪 登出</button>
     </div>
   </div>
 </header>
 
 <main>
-  <div class="config-warning" id="config-warning">
-    ⚠️ 尚未填入 Firebase 設定！請編輯 <code>index.html</code> 並填入你新建立的 <code>firebaseConfig</code>，儲存後重新整理即可開始使用。
-  </div>
-
   <!-- 電腦教室座位表 -->
   <section class="card">
     <div class="card-header">
@@ -374,14 +411,13 @@
 
     <div class="seating-grid" id="seating-grid"></div>
 
-    <!-- 教師座位對應 9 號與 25 號下方 -->
+    <!-- 僅保留 25 號下方的單一教師位 -->
     <div class="podium-row">
       <div></div>
-      <div class="teacher-desk">👨‍🏫 教師位</div>
       <div></div>
       <div></div>
+      <div></div>
       <div class="teacher-desk">👨‍🏫 教師位</div>
-      <div class="podium-center">講台 ／ 白板方向（1、9、17、25 號在最前排）</div>
     </div>
   </section>
 
@@ -423,11 +459,20 @@
   <div class="modal">
     <h3>📥 匯入學生名單</h3>
     <p class="hint">
-      請直接從 Excel 複製貼上（欄位順序：<b>學號、姓名、年級、班級、座號</b>）。<br>
-      ※ 若不小心一起複製第 6 欄「身份證字號」，系統會<b>自動過濾丟棄，絕不存入資料庫</b>。<br>
-      ※ 重新匯入會依「學號」更新班級與座號，<b>原本的歷史紀錄會完整保留</b>。
+      請直接從 Excel 複製貼上 6 個欄位：<br>
+      <b>學號、姓名、年級、班級、座號、密碼</b>（4位數字，若開頭為 0 被 Excel 省略會自動補回 4 碼）。
     </p>
-    <textarea id="import-text" rows="10" placeholder="範例：&#10;113001	王小明	7	01	1&#10;113002	林小華	7	01	2"></textarea>
+    <div class="import-mode-group">
+      <label class="import-mode-option">
+        <input type="radio" name="import-mode" value="append" checked />
+        <span><b>更新／新增模式（預設）</b>：保留原有學生，只更新同「學號」資料並加入新生。</span>
+      </label>
+      <label class="import-mode-option">
+        <input type="radio" name="import-mode" value="replace" />
+        <span><b style="color:var(--bad);">清空並全部取代</b>：刪除雲端原有的全部學生名單，完全改用這次貼上的資料（歷史紀錄仍會完整保留）。</span>
+      </label>
+    </div>
+    <textarea id="import-text" rows="9" placeholder="範例：&#10;113001	王小明	7	01	1	0214&#10;113002	林小華	7	01	2	3365"></textarea>
     <div id="import-status" style="font-size:0.85rem; color:var(--primary); margin-bottom:8px;"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('import-modal')">取消</button>
@@ -487,13 +532,13 @@
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
+    getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
     getFirestore, collection, doc, setDoc, addDoc, deleteDoc,
-    getDoc, onSnapshot, writeBatch, serverTimestamp
+    getDoc, getDocs, onSnapshot, writeBatch, serverTimestamp
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // =========================================================
-  // 請將下方 firebaseConfig 替換成你新建立的 Firebase 專案設定
-  // =========================================================
   const firebaseConfig = {
     apiKey: "AIzaSyDTDFZlfym8CGKbQz466J5v-0paDzRzPLI",
     authDomain: "class-behavior-log.firebaseapp.com",
@@ -503,7 +548,6 @@
     appId: "1:741884450327:web:cb212ec78cb2bd330f6e52"
   };
 
-  // 預設快捷標籤（首次啟動時會自動寫入雲端，之後可在網頁「⚙️ 設定」中隨時增修）
   const DEFAULT_BAD_TAGS = [
     "玩遊戲", "看影片/逛網頁", "講話干擾", "睡覺", "離座", "未帶用具", "不服管教"
   ];
@@ -511,7 +555,7 @@
     "主動協助同學", "回答/表現優良", "作業進度超前", "協助整理教室"
   ];
 
-  // 電腦教室座位排列（由後排到前排，對應你提供的座位圖）
+  // 電腦教室座位排列（由後排到前排）
   const SEAT_ROWS = [
     [8, 16, 24, null],
     [7, 15, 23, null],
@@ -523,10 +567,14 @@
     [1,  9, 17, 25]
   ];
 
-  // 全域狀態
-  let db = null;
-  let students = [];       // { id(學號), name, grade, classNum, className, seat }
-  let logs = [];           // { id, studentId, date, type('bad'|'good'), note, createdAt }
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  let students = [];
+  let logs = [];
   let config = {
     badTags: [...DEFAULT_BAD_TAGS],
     goodTags: [...DEFAULT_GOOD_TAGS],
@@ -536,17 +584,9 @@
   let selectedStudent = null;
   let currentLogType = "bad";
   let pinBuffer = "";
-  let dataLoaded = false;
+  let unsubStudents = null;
+  let unsubLogs = null;
 
-  const isConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
-  if (isConfigured) {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-  } else {
-    document.getElementById("config-warning").style.display = "block";
-  }
-
-  // SHA-256 雜湊工具（含本機非 HTTPS 環境安全備援）
   async function hashPin(pin) {
     const text = "LTJH_CLASS_LOG_" + pin;
     if (window.crypto && window.crypto.subtle) {
@@ -556,43 +596,100 @@
     return btoa(text);
   }
 
-  // 取得台灣本地今日日期 (YYYY-MM-DD)
   function getTodayStr() {
     return new Date().toLocaleDateString("sv-SE");
   }
 
-  // 載入雲端設定（PIN 雜湊與標籤）
-  async function loadConfig() {
-    if (!db) return;
+  // ===== 第一關：Google 登入狀態監聽 =====
+  const authOverlay = document.getElementById("auth-overlay");
+  const authDesc = document.getElementById("auth-desc");
+  const authError = document.getElementById("auth-error");
+  const btnGoogleLogin = document.getElementById("btn-google-login");
+  const btnSwitchAccount = document.getElementById("btn-switch-account");
+
+  btnGoogleLogin.addEventListener("click", async () => {
+    authError.textContent = "";
     try {
-      const ref = doc(db, "settings", "config");
-      const snap = await getDoc(ref);
-      if (snap.exists()) {
-        const data = snap.data();
-        config.badTags = Array.isArray(data.badTags) ? data.badTags : [...DEFAULT_BAD_TAGS];
-        config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
-        config.pinHash = data.pinHash || "";
+      await signInWithPopup(auth, provider);
+    } catch (e) {
+      if (e.code !== "auth/popup-closed-by-user") {
+        authError.textContent = "登入失敗：" + e.message;
+      }
+    }
+  });
+
+  btnSwitchAccount.addEventListener("click", async () => {
+    await signOut(auth);
+  });
+
+  document.getElementById("btn-logout").addEventListener("click", async () => {
+    if (!confirm("確定要登出 Google 帳號嗎？")) return;
+    localStorage.removeItem("class_log_unlocked_hash");
+    await signOut(auth);
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      // 尚未登入：清理監聽並顯示登入畫面
+      if (unsubStudents) { unsubStudents(); unsubStudents = null; }
+      if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      students = [];
+      logs = [];
+      selectedStudent = null;
+      document.getElementById("student-panel").style.display = "none";
+      document.getElementById("pin-overlay").style.display = "none";
+
+      authOverlay.style.display = "flex";
+      authDesc.textContent = "請先使用授權的教師 Google 帳號登入";
+      authError.textContent = "";
+      btnGoogleLogin.style.display = "flex";
+      btnSwitchAccount.style.display = "none";
+      return;
+    }
+
+    // 已登入 Google，測試讀取設定並驗證 Firestore 規則權限
+    authDesc.textContent = `正在驗證權限（${user.email}）...`;
+    btnGoogleLogin.style.display = "none";
+    authError.textContent = "";
+
+    try {
+      await loadConfig();
+      authOverlay.style.display = "none";
+      document.getElementById("pin-user-label").textContent = `${user.email} — 請輸入 PIN 碼`;
+
+      const savedHash = localStorage.getItem("class_log_unlocked_hash");
+      const expectedHash = config.pinHash || await hashPin("8000");
+      if (savedHash && savedHash === expectedHash) {
+        unlockApp();
       } else {
-        // 首次使用：初始化預設設定（PIN = 8000）
-        const defaultHash = await hashPin(atob("ODAwMA=="));
-        config.pinHash = defaultHash;
-        await setDoc(ref, config);
+        document.getElementById("pin-overlay").style.display = "flex";
       }
     } catch (e) {
-      console.error("讀取設定失敗:", e);
+      // 若使用非授權的 Gmail 登入，Firestore 規則會阻擋並顯示權限不足
+      authDesc.textContent = `目前帳號：${user.email}`;
+      authError.textContent = e.code === "permission-denied"
+        ? "⚠️ 此 Google 帳號無存取權限，請改用授權的教師帳號登入。"
+        : "讀取資料庫失敗：" + e.message;
+      btnSwitchAccount.style.display = "block";
+    }
+  });
+
+  async function loadConfig() {
+    const ref = doc(db, "settings", "config");
+    const snap = await getDoc(ref);
+    if (snap.exists()) {
+      const data = snap.data();
+      config.badTags = Array.isArray(data.badTags) ? data.badTags : [...DEFAULT_BAD_TAGS];
+      config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
+      config.pinHash = data.pinHash || "";
+    } else {
+      const defaultHash = await hashPin("8000");
+      config.pinHash = defaultHash;
+      await setDoc(ref, config);
     }
   }
 
-  // ===== PIN 碼驗證流程 =====
-  async function initAuth() {
-    await loadConfig();
-    const savedHash = localStorage.getItem("class_log_unlocked_hash");
-    const expectedHash = config.pinHash || await hashPin(atob("ODAwMA=="));
-    if (savedHash && savedHash === expectedHash) {
-      unlockApp();
-    }
-  }
-
+  // ===== 第二關：四碼 PIN 碼邏輯 =====
   function updatePinDots() {
     const dots = document.querySelectorAll("#pin-dots .pin-dot");
     dots.forEach((d, idx) => d.classList.toggle("filled", idx < pinBuffer.length));
@@ -615,7 +712,7 @@
 
       if (pinBuffer.length === 4) {
         const inputHash = await hashPin(pinBuffer);
-        const expectedHash = config.pinHash || await hashPin(atob("ODAwMA=="));
+        const expectedHash = config.pinHash || await hashPin("8000");
         if (inputHash === expectedHash) {
           if (document.getElementById("remember-device").checked) {
             localStorage.setItem("class_log_unlocked_hash", expectedHash);
@@ -635,13 +732,7 @@
   function unlockApp() {
     document.getElementById("pin-overlay").style.display = "none";
     document.getElementById("log-date").value = getTodayStr();
-    if (!dataLoaded && db) {
-      startRealtimeSync();
-      dataLoaded = true;
-    } else if (!db) {
-      renderClassSelect();
-      renderSeating();
-    }
+    if (!unsubStudents) startRealtimeSync();
   }
 
   document.getElementById("btn-lock").addEventListener("click", () => {
@@ -654,17 +745,20 @@
 
   // ===== Firebase 即時同步 =====
   function startRealtimeSync() {
-    onSnapshot(collection(db, "students"), (snap) => {
+    unsubStudents = onSnapshot(collection(db, "students"), (snap) => {
       students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderClassSelect();
       renderSeating();
       if (selectedStudent) {
         const updated = students.find(s => s.id === selectedStudent.id);
-        if (updated) selectedStudent = updated;
+        if (updated) {
+          selectedStudent = updated;
+          updateStudentHeader();
+        }
       }
     });
 
-    onSnapshot(collection(db, "logs"), (snap) => {
+    unsubLogs = onSnapshot(collection(db, "logs"), (snap) => {
       logs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderSeating();
       if (selectedStudent) renderHistory();
@@ -726,7 +820,6 @@
     grid.innerHTML = `<div class="aisle">走道</div>`;
 
     SEAT_ROWS.forEach((row, rIdx) => {
-      // col 位置：左二為 1, 2；右二為 4, 5（第 3 欄為走道）
       const colIndexes = [1, 2, 4, 5];
       row.forEach((seatNum, i) => {
         const el = document.createElement("button");
@@ -769,12 +862,21 @@
   }
 
   // ===== 學生詳情與新增紀錄 =====
+  function updateStudentHeader() {
+    if (!selectedStudent) return;
+    document.getElementById("stu-title").textContent =
+      `${selectedStudent.className} 班 ${selectedStudent.seat} 號 ${selectedStudent.name}`;
+    const pwdDisplay = selectedStudent.password ? escapeHtml(selectedStudent.password) : "未設定";
+    document.getElementById("stu-meta").innerHTML =
+      `<span>學號：<b>${escapeHtml(selectedStudent.id)}</b></span>` +
+      `<span>密碼：<span class="pwd-badge">${pwdDisplay}</span></span>`;
+  }
+
   function selectStudent(stu) {
     selectedStudent = stu;
     renderSeating();
+    updateStudentHeader();
 
-    document.getElementById("stu-title").textContent = `${stu.className} 班 ${stu.seat} 號 ${stu.name}`;
-    document.getElementById("stu-meta").textContent = `學號：${stu.id}`;
     document.getElementById("log-note").value = "";
     document.getElementById("log-date").value = getTodayStr();
     setLogType("bad");
@@ -834,7 +936,6 @@
   }
 
   document.getElementById("btn-save-log").addEventListener("click", async () => {
-    if (!db) return alert("請先完成 Firebase 設定");
     if (!selectedStudent) return;
 
     const note = document.getElementById("log-note").value.trim();
@@ -905,57 +1006,83 @@
     });
   }
 
-  // ===== 匯入名單（自動過濾身份證字號） =====
+  // ===== 匯入名單（6 欄：學號、姓名、年級、班級、座號、密碼；支援全部取代） =====
   document.getElementById("btn-import").addEventListener("click", () => {
     document.getElementById("import-status").textContent = "";
+    document.querySelector('input[name="import-mode"][value="append"]').checked = true;
     openModal("import-modal");
   });
 
   function formatClassName(grade, cls) {
     const g = String(grade).trim();
     const c = String(cls).trim();
-    if (c.length >= 3 && c.startsWith(g)) return c; // 例如年級 7、班級 701 -> 701
-    if (/^\d+$/.test(g) && /^\d+$/.test(c)) return g + c.padStart(2, "0"); // 7, 1 -> 701
+    if (c.length >= 3 && c.startsWith(g)) return c;
+    if (/^\d+$/.test(g) && /^\d+$/.test(c)) return g + c.padStart(2, "0");
     return `${g}${c}`;
   }
 
   document.getElementById("btn-do-import").addEventListener("click", async () => {
-    if (!db) return alert("請先完成 Firebase 設定");
     const raw = document.getElementById("import-text").value.trim();
     if (!raw) return alert("請先貼上名單資料");
 
+    const mode = document.querySelector('input[name="import-mode"]:checked').value;
     const lines = raw.split(/\r?\n/).filter(l => l.trim());
     const parsed = [];
 
     for (const line of lines) {
       const cols = line.split(/\t|,/).map(s => s.trim());
       if (cols.length < 5) continue;
-      // 自動跳過標題列
       if (cols[0].includes("學號") || cols[1].includes("姓名")) continue;
 
-      const [studentId, name, grade, classNum, seat] = cols; // 故意只取前 5 欄，丟棄第 6 欄身份證字號
+      const [studentId, name, grade, classNum, seat, rawPwd = ""] = cols;
       if (!studentId || !name) continue;
+
+      // 若為 1~3 位純數字，自動補前導零成 4 碼（例如 214 -> 0214）
+      const password = /^\d{1,3}$/.test(rawPwd) ? rawPwd.padStart(4, "0") : rawPwd;
+
       parsed.push({
         id: studentId,
         name,
         grade,
         classNum,
         className: formatClassName(grade, classNum),
-        seat: Number(seat) || 0
+        seat: Number(seat) || 0,
+        password
       });
     }
 
     if (parsed.length === 0) {
-      return alert("無法解析任何學生資料，請確認欄位順序為：學號、姓名、年級、班級、座號");
+      return alert("無法解析任何學生資料，請確認欄位順序為：學號、姓名、年級、班級、座號、密碼");
+    }
+
+    if (mode === "replace") {
+      const ok = confirm(
+        `⚠️ 確定要「清空並全部取代」嗎？\n\n` +
+        `系統將會先刪除雲端原有的全部學生名單，並寫入這次的 ${parsed.length} 筆新名單。\n` +
+        `（註：學生既有的違規／優良歷史紀錄仍會完整保留）`
+      );
+      if (!ok) return;
     }
 
     const statusEl = document.getElementById("import-status");
     const btn = document.getElementById("btn-do-import");
     btn.disabled = true;
-    statusEl.textContent = `正在寫入 ${parsed.length} 筆資料...`;
 
     try {
-      // Firestore 單次批次上限 500 筆，分批每 400 筆寫入
+      if (mode === "replace") {
+        statusEl.textContent = "正在清除原有學生名單...";
+        const existingSnap = await getDocs(collection(db, "students"));
+        const existingDocs = existingSnap.docs;
+        for (let i = 0; i < existingDocs.length; i += 400) {
+          const delBatch = writeBatch(db);
+          existingDocs.slice(i, i + 400).forEach(d => delBatch.delete(d.ref));
+          await delBatch.commit();
+        }
+        selectedStudent = null;
+        document.getElementById("student-panel").style.display = "none";
+      }
+
+      statusEl.textContent = `正在寫入 ${parsed.length} 筆學生資料...`;
       for (let i = 0; i < parsed.length; i += 400) {
         const batch = writeBatch(db);
         const chunk = parsed.slice(i, i + 400);
@@ -965,6 +1092,7 @@
         });
         await batch.commit();
       }
+
       statusEl.textContent = `✅ 成功匯入 ${parsed.length} 位學生！`;
       document.getElementById("import-text").value = "";
       setTimeout(() => closeModal("import-modal"), 1000);
@@ -1031,7 +1159,6 @@
   });
 
   document.getElementById("btn-save-settings").addEventListener("click", async () => {
-    if (!db) return alert("請先完成 Firebase 設定");
     const newPin = document.getElementById("new-pin-input").value.trim();
     if (newPin && !/^\d{4}$/.test(newPin)) {
       return alert("新 PIN 碼必須為 4 位數字");
@@ -1109,9 +1236,6 @@
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     }[m]));
   }
-
-  // 啟動
-  initAuth();
 </script>
 </body>
 </html>
