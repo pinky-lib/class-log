@@ -132,7 +132,80 @@
     .schedule-banner button:active { opacity: 0.85; transform: scale(0.97); }
 
     /* 主容器 */
-    main { max-width: 900px; margin: 14px auto; padding: 0 10px; }
+    main { max-width: 900px; margin: 12px auto; padding: 0 10px; }
+
+    /* 本班教學進度／備忘便條 */
+    .memo-card {
+      background: #fffbeb;
+      border: 1.5px solid #fcd34d;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 5px rgba(217, 119, 6, 0.08);
+    }
+    .memo-view {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .memo-content-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+    .memo-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #b45309;
+      margin-bottom: 3px;
+    }
+    .memo-text {
+      font-size: 0.94rem;
+      color: #78350f;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .memo-text.empty {
+      color: #b45309;
+      opacity: 0.65;
+      font-size: 0.88rem;
+    }
+    .memo-edit-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #f59e0b;
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .memo-edit-btn:active { background: #fde68a; transform: scale(0.96); }
+    .memo-editor {
+      display: none;
+    }
+    .memo-editor textarea {
+      width: 100%;
+      min-height: 68px;
+      padding: 8px 10px;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.94rem;
+      font-family: inherit;
+      color: var(--text);
+      resize: vertical;
+      margin-bottom: 8px;
+    }
+    .memo-editor-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
 
     /* 座位表卡片 */
     .card {
@@ -463,6 +536,25 @@
 </header>
 
 <main>
+  <!-- 本班教學進度／備忘便條 -->
+  <section class="memo-card" id="memo-card" style="display:none;">
+    <div class="memo-view" id="memo-view">
+      <div class="memo-content-wrap">
+        <div class="memo-label" id="memo-label">📌 本班教學進度／備忘</div>
+        <div class="memo-text empty" id="memo-text">點此新增本班教學進度或教室備忘...</div>
+      </div>
+      <button class="memo-edit-btn" id="btn-edit-memo" type="button">✏️ 編輯</button>
+    </div>
+    <div class="memo-editor" id="memo-editor">
+      <div class="memo-label" id="memo-editor-label" style="margin-bottom:6px;">📌 編輯本班教學進度／備忘</div>
+      <textarea id="memo-input" placeholder="例如：上次教到 Python 迴圈第 3 題，下次先檢討作業；14 號機滑鼠接觸不良"></textarea>
+      <div class="memo-editor-actions">
+        <button class="btn" id="btn-cancel-memo" type="button">取消</button>
+        <button class="btn btn-primary" id="btn-save-memo" type="button">儲存便條</button>
+      </div>
+    </div>
+  </section>
+
   <!-- 電腦教室座位表 -->
   <section class="card">
     <div class="card-header">
@@ -681,6 +773,7 @@
 
   let students = [];
   let logs = [];
+  let classNotes = {}; // { [className]: { note: string, updatedAt } }
   let config = {
     badTags: [...DEFAULT_BAD_TAGS],
     goodTags: [...DEFAULT_GOOD_TAGS],
@@ -693,6 +786,7 @@
   let pinBuffer = "";
   let unsubStudents = null;
   let unsubLogs = null;
+  let unsubClassNotes = null;
   let initialAutoSwitched = false;
   let activeScheduledClass = "";
 
@@ -757,6 +851,8 @@
     document.getElementById("class-select").value = currentClass;
     selectedStudent = null;
     document.getElementById("student-panel").style.display = "none";
+    closeMemoEditor();
+    renderClassMemo();
     renderSeating();
     updateScheduleBanner();
   });
@@ -764,6 +860,68 @@
   setInterval(updateScheduleBanner, 30000);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") updateScheduleBanner();
+  });
+
+  // ===== 本班教學進度／備忘便條 =====
+  function renderClassMemo() {
+    const card = document.getElementById("memo-card");
+    if (!currentClass) {
+      card.style.display = "none";
+      return;
+    }
+    card.style.display = "block";
+    document.getElementById("memo-label").textContent = `📌 ${currentClass} 班 教學進度／備忘`;
+    document.getElementById("memo-editor-label").textContent = `📌 編輯 ${currentClass} 班 教學進度／備忘`;
+
+    const noteStr = (classNotes[currentClass]?.note || "").trim();
+    const textEl = document.getElementById("memo-text");
+    if (noteStr) {
+      textEl.textContent = noteStr;
+      textEl.classList.remove("empty");
+    } else {
+      textEl.textContent = "點此新增本班教學進度或教室備忘...";
+      textEl.classList.add("empty");
+    }
+  }
+
+  function openMemoEditor() {
+    if (!currentClass) return;
+    const noteStr = classNotes[currentClass]?.note || "";
+    const input = document.getElementById("memo-input");
+    input.value = noteStr;
+    document.getElementById("memo-view").style.display = "none";
+    document.getElementById("memo-editor").style.display = "block";
+    input.focus();
+  }
+
+  function closeMemoEditor() {
+    document.getElementById("memo-editor").style.display = "none";
+    document.getElementById("memo-view").style.display = "flex";
+  }
+
+  document.getElementById("memo-view").addEventListener("click", openMemoEditor);
+  document.getElementById("btn-edit-memo").addEventListener("click", (e) => {
+    e.stopPropagation();
+    openMemoEditor();
+  });
+  document.getElementById("btn-cancel-memo").addEventListener("click", closeMemoEditor);
+
+  document.getElementById("btn-save-memo").addEventListener("click", async () => {
+    if (!currentClass) return;
+    const btn = document.getElementById("btn-save-memo");
+    const note = document.getElementById("memo-input").value.trim();
+    btn.disabled = true;
+    try {
+      await setDoc(doc(db, "classNotes", currentClass), {
+        note,
+        updatedAt: serverTimestamp()
+      });
+      closeMemoEditor();
+    } catch (e) {
+      alert("儲存便條失敗：" + e.message);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // ===== 第一關：Google 登入狀態監聽 =====
@@ -798,11 +956,14 @@
     if (!user) {
       if (unsubStudents) { unsubStudents(); unsubStudents = null; }
       if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      if (unsubClassNotes) { unsubClassNotes(); unsubClassNotes = null; }
       students = [];
       logs = [];
+      classNotes = {};
       selectedStudent = null;
       initialAutoSwitched = false;
       document.getElementById("student-panel").style.display = "none";
+      document.getElementById("memo-card").style.display = "none";
       document.getElementById("pin-overlay").style.display = "none";
       document.getElementById("schedule-banner").style.display = "none";
 
@@ -909,6 +1070,7 @@
     } else {
       initialAutoSwitched = false;
       renderClassSelect();
+      renderClassMemo();
       renderSeating();
     }
   }
@@ -926,6 +1088,7 @@
     unsubStudents = onSnapshot(collection(db, "students"), (snap) => {
       students = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderClassSelect();
+      renderClassMemo();
       renderSeating();
       if (selectedStudent) {
         const updated = students.find(s => s.id === selectedStudent.id);
@@ -940,6 +1103,13 @@
       logs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       renderSeating();
       if (selectedStudent) renderHistory();
+    });
+
+    unsubClassNotes = onSnapshot(collection(db, "classNotes"), (snap) => {
+      const nextNotes = {};
+      snap.docs.forEach(d => { nextNotes[d.id] = d.data(); });
+      classNotes = nextNotes;
+      renderClassMemo();
     });
   }
 
@@ -983,6 +1153,8 @@
     localStorage.setItem("last_selected_class", currentClass);
     selectedStudent = null;
     document.getElementById("student-panel").style.display = "none";
+    closeMemoEditor();
+    renderClassMemo();
     renderSeating();
     updateScheduleBanner();
   });
