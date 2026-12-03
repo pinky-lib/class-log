@@ -307,8 +307,9 @@
     .seat-num {
       font-size: 0.78rem; color: var(--muted); font-weight: 700; line-height: 1.1;
     }
+    /* 電腦版與 iPhone 版：學生姓名皆取消粗體 */
     .seat-name {
-      font-size: 0.98rem; font-weight: 700; color: var(--text);
+      font-size: 0.98rem; font-weight: 400; color: var(--text);
       margin-top: 2px; line-height: 1.15; word-break: keep-all;
     }
     .badge {
@@ -511,7 +512,7 @@
       outline: none; border-color: var(--primary); background: var(--primary-light);
     }
 
-    /* ===== 手機版專用（維持 iPhone 原始完美顯示） ===== */
+    /* ===== 手機版專用（維持 iPhone 原始完美顯示，僅姓名已為非粗體） ===== */
     @media (max-width: 540px) {
       .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
       .seat-btn { min-height: 50px; padding: 2px 1px; }
@@ -525,7 +526,7 @@
       .schedule-table input { font-size: 0.8rem; padding: 4px 1px; }
     }
 
-    /* ===== 電腦寬螢幕專用：左右雙欄 + 一頁高度動態自適應 ===== */
+    /* ===== 電腦寬螢幕專用：左右雙欄 + 加大字體 + 一頁高度動態自適應 ===== */
     @media (min-width: 960px) {
       html, body {
         height: 100%;
@@ -546,6 +547,13 @@
       }
       .class-picker {
         max-width: 360px;
+      }
+      .class-picker select {
+        font-size: 1.1rem;
+      }
+      .top-actions .btn {
+        font-size: 0.95rem;
+        padding: 8px 13px;
       }
       main {
         flex: 1;
@@ -571,6 +579,18 @@
         flex-shrink: 0;
         margin-bottom: 10px;
       }
+      .memo-content-wrap {
+        font-size: 1rem;
+      }
+      .memo-text.empty {
+        font-size: 0.96rem;
+      }
+      .memo-card.expanded .memo-content-wrap {
+        font-size: 1.02rem;
+      }
+      .memo-editor textarea {
+        font-size: 1.02rem;
+      }
       .seating-card {
         flex: 1;
         min-height: 0;
@@ -583,6 +603,12 @@
         flex-shrink: 0;
         margin-bottom: 8px;
       }
+      .card-title {
+        font-size: 1.12rem;
+      }
+      .legend {
+        font-size: 0.9rem;
+      }
       .seating-grid {
         flex: 1;
         min-height: 0;
@@ -590,22 +616,39 @@
         gap: 6px;
         padding-top: 4px;
       }
+      .aisle {
+        font-size: 0.95rem;
+      }
       .seat-btn {
         min-height: 0;
         height: 100%;
         padding: 2px 4px;
       }
-      .seat-num { font-size: 0.76rem; }
-      .seat-name { font-size: 1rem; margin-top: 1px; }
+      .seat-num {
+        font-size: 0.88rem;
+        line-height: 1.05;
+      }
+      .seat-name {
+        font-size: 1.22rem;
+        font-weight: 400;
+        margin-top: 1px;
+        line-height: 1.12;
+      }
+      .badge {
+        min-width: 21px;
+        height: 21px;
+        font-size: 0.78rem;
+      }
       .podium-row {
         flex-shrink: 0;
         margin-top: 7px;
       }
       .teacher-desk {
-        padding: 6px 4px;
+        padding: 7px 4px;
+        font-size: 0.96rem;
       }
 
-      /* 右欄：獨立捲動的學生／教師紀錄面板 */
+      /* 右欄：獨立捲動的學生／教師紀錄面板（放大字體） */
       .right-col {
         display: flex;
         flex-direction: column;
@@ -628,18 +671,18 @@
         background: rgba(255, 255, 255, 0.7);
       }
       .desktop-empty-icon {
-        font-size: 2.2rem;
+        font-size: 2.4rem;
         margin-bottom: 10px;
       }
       .desktop-empty-title {
-        font-size: 1.05rem;
+        font-size: 1.18rem;
         font-weight: 700;
         color: var(--text);
         margin-bottom: 6px;
       }
       .desktop-empty-sub {
-        font-size: 0.88rem;
-        line-height: 1.5;
+        font-size: 0.98rem;
+        line-height: 1.55;
       }
       .right-col.has-student .desktop-empty-panel,
       .right-col.has-teacher .desktop-empty-panel {
@@ -650,7 +693,7 @@
         display: block;
         flex: 1;
         overflow-y: auto;
-        padding: 16px;
+        padding: 18px;
       }
 
       /* 電腦版右欄：標題與小型「✕ 關閉」鈕並排於頂端 */
@@ -659,16 +702,25 @@
         justify-content: space-between;
         align-items: flex-start;
         padding-bottom: 10px;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .student-title {
+        font-size: 1.35rem;
+      }
+      .student-meta {
+        font-size: 1.02rem;
+      }
+      .pwd-badge, .md-badge {
+        font-size: 1.05rem;
       }
       .close-panel-btn {
         width: auto;
-        padding: 5px 11px;
+        padding: 6px 12px;
         border-radius: 8px;
         background: #f1f5f9;
         color: #475569;
         border: 1px solid var(--border);
-        font-size: 0.84rem;
+        font-size: 0.92rem;
         font-weight: 700;
         letter-spacing: 0;
         box-shadow: none;
@@ -681,8 +733,31 @@
       .close-panel-btn .mobile-only-text {
         display: none;
       }
+      .type-btn {
+        font-size: 1.05rem;
+      }
+      .form-row label, .form-row input[type="date"] {
+        font-size: 1.02rem !important;
+      }
+      .tag-chip {
+        font-size: 0.96rem;
+        padding: 8px 13px;
+      }
       textarea.note-input {
-        min-height: 64px;
+        min-height: 70px;
+        font-size: 1.04rem;
+      }
+      .submit-btn {
+        font-size: 1.08rem;
+      }
+      .history-title {
+        font-size: 1.06rem;
+      }
+      .log-date {
+        font-size: 0.9rem;
+      }
+      .log-text {
+        font-size: 1.04rem;
       }
     }
   </style>
