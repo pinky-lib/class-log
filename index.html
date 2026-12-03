@@ -21,6 +21,9 @@
       --good: #16a34a;
       --good-bg: #f0fdf4;
       --good-border: #bbf7d0;
+      --lesson: #4f46e5;
+      --lesson-bg: #eef2ff;
+      --lesson-border: #c7d2fe;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -116,6 +119,7 @@
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-danger { background: var(--bad); color: #fff; border-color: var(--bad); }
     .btn-good { background: var(--good); color: #fff; border-color: var(--good); }
+    .btn-lesson { background: var(--lesson); color: #fff; border-color: var(--lesson); }
 
     /* 當節課提醒切換列 */
     .schedule-banner {
@@ -316,21 +320,36 @@
     }
     .badge-bad { right: -5px; background: var(--bad); }
     .badge-good { left: -5px; background: var(--good); }
+    .badge-lesson { right: -5px; background: var(--lesson); }
 
-    /* 教師位：對應 17 號下方 */
+    /* 教師位：對應 17 號下方，可點擊記錄上課內容 */
     .podium-row {
       display: grid;
       grid-template-columns: 1fr 1fr 26px 1fr 1fr;
       gap: 6px; margin-top: 8px;
     }
     .teacher-desk {
+      position: relative;
       background: #1e293b; color: #fff; border-radius: 8px;
+      border: 2px solid transparent;
       text-align: center; padding: 7px 4px; font-size: 0.8rem; font-weight: 600;
+      font-family: inherit;
+      cursor: pointer; transition: all 0.12s;
+      width: 100%;
+    }
+    .teacher-desk:hover { background: #334155; }
+    .teacher-desk:active { transform: scale(0.96); }
+    .teacher-desk.selected {
+      background: var(--lesson);
+      border-color: #a5b4fc;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.28);
     }
 
-    /* 學生紀錄區 */
-    #student-panel { display: none; }
+    /* 學生紀錄區 & 教師上課內容面板 */
+    #student-panel, #teacher-panel { display: none; }
     .right-col.has-student #student-panel { display: block; }
+    .right-col.has-teacher #teacher-panel { display: block; }
+
     .student-header {
       display: flex; flex-direction: column; gap: 10px;
       padding-bottom: 12px; margin-bottom: 12px;
@@ -339,14 +358,20 @@
     .student-title { font-size: 1.2rem; font-weight: 800; }
     .student-meta {
       font-size: 0.92rem; color: var(--muted); margin-top: 4px;
-      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     }
     .pwd-badge {
       background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
       padding: 2px 8px; border-radius: 6px; font-weight: 700;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem;
     }
-    /* 加大版滿寬關閉按鈕（手機版專用） */
+    .md-badge {
+      background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe;
+      padding: 2px 8px; border-radius: 6px; font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.95rem;
+    }
+
+    /* 加大版滿寬關閉按鈕（手機版原樣；電腦版縮為右上角小按鈕） */
     .close-panel-btn {
       width: 100%;
       padding: 15px 16px;
@@ -388,6 +413,7 @@
     }
     .tag-chip.bad-chip { border-color: var(--bad-border); background: var(--bad-bg); color: #991b1b; }
     .tag-chip.good-chip { border-color: var(--good-border); background: var(--good-bg); color: #166534; }
+    .tag-chip.lesson-chip { border-color: var(--lesson-border); background: var(--lesson-bg); color: #3730a3; }
     .tag-chip:active { transform: scale(0.95); }
 
     textarea.note-input {
@@ -413,6 +439,7 @@
     }
     .log-item.bad { border-left-color: var(--bad); background: var(--bad-bg); }
     .log-item.good { border-left-color: var(--good); background: var(--good-bg); }
+    .log-item.lesson { border-left-color: var(--lesson); background: var(--lesson-bg); }
     .log-date { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
     .log-text { font-size: 0.95rem; line-height: 1.4; white-space: pre-wrap; }
     .del-log-btn {
@@ -578,7 +605,7 @@
         padding: 6px 4px;
       }
 
-      /* 右欄：獨立捲動的學生紀錄面板 */
+      /* 右欄：獨立捲動的學生／教師紀錄面板 */
       .right-col {
         display: flex;
         flex-direction: column;
@@ -614,22 +641,45 @@
         font-size: 0.88rem;
         line-height: 1.5;
       }
-      .right-col.has-student .desktop-empty-panel {
+      .right-col.has-student .desktop-empty-panel,
+      .right-col.has-teacher .desktop-empty-panel {
         display: none;
       }
-      .right-col.has-student #student-panel {
+      .right-col.has-student #student-panel,
+      .right-col.has-teacher #teacher-panel {
         display: block;
         flex: 1;
         overflow-y: auto;
         padding: 16px;
       }
-      /* 電腦版可直接點選左側下一位學生，隱藏大型關閉鈕以節省空間 */
-      .close-panel-btn {
-        display: none;
-      }
+
+      /* 電腦版右欄：標題與小型「✕ 關閉」鈕並排於頂端 */
       .student-header {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-start;
         padding-bottom: 10px;
         margin-bottom: 10px;
+      }
+      .close-panel-btn {
+        width: auto;
+        padding: 5px 11px;
+        border-radius: 8px;
+        background: #f1f5f9;
+        color: #475569;
+        border: 1px solid var(--border);
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0;
+        box-shadow: none;
+        flex-shrink: 0;
+      }
+      .close-panel-btn:hover {
+        background: #e2e8f0;
+        color: #0f172a;
+      }
+      .close-panel-btn .mobile-only-text {
+        display: none;
       }
       textarea.note-input {
         min-height: 64px;
@@ -746,24 +796,24 @@
 
       <div class="seating-grid" id="seating-grid"></div>
 
-      <!-- 教師位：對應 17 號下方 -->
+      <!-- 教師位：對應 17 號下方，點擊記錄本班上課內容 -->
       <div class="podium-row">
         <div></div>
         <div></div>
         <div></div>
-        <div class="teacher-desk">👨‍🏫 教師位</div>
+        <button type="button" class="teacher-desk" id="btn-teacher-desk">👨‍🏫 教師位</button>
         <div></div>
       </div>
     </section>
   </div>
 
-  <!-- 右欄（手機版為下方區塊）：未選提示 + 學生個人紀錄與歷史面板 -->
+  <!-- 右欄（手機版為下方區塊）：未選提示 + 學生面板 + 教師上課內容面板 -->
   <div class="right-col" id="right-col">
-    <!-- 電腦版未點選學生時的引導卡 -->
+    <!-- 電腦版未點選時的引導卡 -->
     <section class="card desktop-empty-panel" id="desktop-empty-panel">
       <div class="desktop-empty-icon">👈</div>
-      <div class="desktop-empty-title">請點選左側學生座位</div>
-      <div class="desktop-empty-sub">即可在此查看學號與密碼、<br>快速登記課堂表現或檢視歷史紀錄</div>
+      <div class="desktop-empty-title">請點選左側座位或教師位</div>
+      <div class="desktop-empty-sub">點學生可查看密碼／MD 與登記表現；<br>點「👨‍🏫 教師位」可記錄本班上課內容</div>
     </section>
 
     <!-- 學生個人紀錄與歷史面板 -->
@@ -773,7 +823,7 @@
           <div class="student-title" id="stu-title"></div>
           <div class="student-meta" id="stu-meta"></div>
         </div>
-        <button class="close-panel-btn" id="btn-close-panel">✕ 關閉並回到座位表</button>
+        <button class="close-panel-btn" id="btn-close-panel">✕ 關閉<span class="mobile-only-text">並回到座位表</span></button>
       </div>
 
       <div class="type-toggle">
@@ -797,6 +847,33 @@
       </div>
       <div class="history-list" id="history-list"></div>
     </section>
+
+    <!-- 教師位：本班上課內容紀錄面板 -->
+    <section class="card" id="teacher-panel">
+      <div class="student-header">
+        <div>
+          <div class="student-title" id="teacher-panel-title">👨‍🏫 上課內容紀錄</div>
+          <div class="student-meta">記錄每節課的教學進度、測驗或實作項目</div>
+        </div>
+        <button class="close-panel-btn" id="btn-close-teacher-panel">✕ 關閉<span class="mobile-only-text">並回到座位表</span></button>
+      </div>
+
+      <div class="form-row">
+        <label for="lesson-date" style="font-weight:600; font-size:0.9rem;">日期：</label>
+        <input type="date" id="lesson-date" />
+      </div>
+
+      <div class="quick-tags" id="lesson-quick-tags"></div>
+
+      <textarea class="note-input" id="lesson-note" placeholder="點選上方常用課程標籤，或直接輸入本節上課內容..."></textarea>
+      <button class="btn btn-lesson submit-btn" id="btn-save-lesson">儲存上課內容</button>
+
+      <div class="history-title">
+        <span>本班上課紀錄</span>
+        <span id="lesson-history-count" style="font-size:0.85rem; color:var(--muted);"></span>
+      </div>
+      <div class="history-list" id="lesson-history-list"></div>
+    </section>
   </div>
 </main>
 
@@ -805,8 +882,8 @@
   <div class="modal">
     <h3>📥 匯入學生名單</h3>
     <p class="hint">
-      請直接從 Excel 複製貼上 6 個欄位：<br>
-      <b>學號、姓名、年級、班級、座號、密碼</b>（4位數字，若開頭為 0 被 Excel 省略會自動補回 4 碼）。
+      請直接從 Excel 複製貼上 7 個欄位：<br>
+      <b>學號、姓名、年級、班級、座號、密碼、MD</b>（密碼與 MD 為 4 位數字，若開頭為 0 被 Excel 省略會自動補回 4 碼）。
     </p>
     <div class="import-mode-group">
       <label class="import-mode-option">
@@ -818,7 +895,7 @@
         <span><b style="color:var(--bad);">清空並全部取代</b>：刪除雲端原有的全部學生名單，完全改用這次貼上的資料（歷史紀錄仍會完整保留）。</span>
       </label>
     </div>
-    <textarea id="import-text" rows="9" placeholder="範例：&#10;113001	王小明	7	01	1	0214&#10;113002	林小華	7	01	2	3365"></textarea>
+    <textarea id="import-text" rows="9" placeholder="範例：&#10;113001	王小明	7	01	1	0214	0825&#10;113002	林小華	7	01	2	3365	1042"></textarea>
     <div id="import-status" style="font-size:0.85rem; color:var(--primary); margin-bottom:8px;"></div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('import-modal')">取消</button>
@@ -852,7 +929,16 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
-    <p class="hint"><b>違規快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
+    <p class="hint"><b>👨‍🏫 上課內容快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
+    <div class="tag-edit-list" id="edit-lesson-tags"></div>
+    <div class="form-row">
+      <input type="text" id="new-lesson-tag" placeholder="新增常用課程內容（如：測驗、實作、演算法）..." style="margin:0; flex:1;" />
+      <button class="btn btn-lesson" id="btn-add-lesson-tag">新增</button>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
+
+    <p class="hint"><b>⚠️ 違規快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
     <div class="tag-edit-list" id="edit-bad-tags"></div>
     <div class="form-row">
       <input type="text" id="new-bad-tag" placeholder="新增違規標籤..." style="margin:0; flex:1;" />
@@ -861,7 +947,7 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
-    <p class="hint"><b>優良快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
+    <p class="hint"><b>🌟 優良快捷標籤</b>（點 ✕ 刪除，下方輸入新增）：</p>
     <div class="tag-edit-list" id="edit-good-tags"></div>
     <div class="form-row">
       <input type="text" id="new-good-tag" placeholder="新增優良標籤..." style="margin:0; flex:1;" />
@@ -870,7 +956,7 @@
 
     <hr style="border:none; border-top:1px solid var(--border); margin:16px 0;" />
 
-    <p class="hint"><b>修改 PIN 碼</b>（輸入 4 位數字，留空則不變更）：</p>
+    <p class="hint"><b>🔒 修改 PIN 碼</b>（輸入 4 位數字，留空則不變更）：</p>
     <input type="password" id="new-pin-input" maxlength="4" inputmode="numeric" placeholder="輸入新的 4 位數 PIN 碼" />
 
     <div class="modal-actions">
@@ -883,11 +969,12 @@
 <!-- 匯出 CSV 彈窗 -->
 <div class="modal-backdrop" id="export-modal">
   <div class="modal">
-    <h3>📤 匯出學習紀錄 (CSV)</h3>
+    <h3>📤 匯出紀錄 (CSV)</h3>
     <p class="hint">檔案採 UTF-8 (含 BOM) 編碼，Windows Excel 直接點開即可正常顯示中文。</p>
     <div style="display:flex; flex-direction:column; gap:10px; margin:14px 0;">
-      <button class="btn btn-primary" id="btn-export-current">只匯出「目前班級」的紀錄</button>
-      <button class="btn" id="btn-export-all">匯出「全部班級」的所有紀錄</button>
+      <button class="btn btn-primary" id="btn-export-current">只匯出「目前班級」的學生紀錄</button>
+      <button class="btn" id="btn-export-all">匯出「全部班級」的所有學生紀錄</button>
+      <button class="btn btn-lesson" id="btn-export-lessons">匯出「全部班級」的上課內容紀錄</button>
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('export-modal')">取消</button>
@@ -919,6 +1006,9 @@
   ];
   const DEFAULT_GOOD_TAGS = [
     "主動協助同學", "回答/表現優良", "作業進度超前", "協助整理教室"
+  ];
+  const DEFAULT_LESSON_TAGS = [
+    "測驗", "實作", "演算法", "簡報講解", "作業檢討", "分組討論"
   ];
 
   const PERIODS = [
@@ -963,19 +1053,23 @@
 
   let students = [];
   let logs = [];
+  let lessonLogs = [];
   let classNotes = {};
   let config = {
     badTags: [...DEFAULT_BAD_TAGS],
     goodTags: [...DEFAULT_GOOD_TAGS],
+    lessonTags: [...DEFAULT_LESSON_TAGS],
     pinHash: "",
     schedule: { ...DEFAULT_SCHEDULE }
   };
   let currentClass = "";
   let selectedStudent = null;
+  let teacherPanelOpen = false;
   let currentLogType = "bad";
   let pinBuffer = "";
   let unsubStudents = null;
   let unsubLogs = null;
+  let unsubLessonLogs = null;
   let unsubClassNotes = null;
   let initialAutoSwitched = false;
   let activeScheduledClass = "";
@@ -984,9 +1078,12 @@
     return window.innerWidth >= 960;
   }
 
-  function clearSelectedStudent() {
+  function clearRightPanel() {
     selectedStudent = null;
-    document.getElementById("right-col").classList.remove("has-student");
+    teacherPanelOpen = false;
+    const rc = document.getElementById("right-col");
+    rc.classList.remove("has-student", "has-teacher");
+    updateTeacherDeskUI();
   }
 
   async function hashPin(pin) {
@@ -1048,7 +1145,7 @@
     currentClass = activeScheduledClass;
     localStorage.setItem("last_selected_class", currentClass);
     document.getElementById("class-select").value = currentClass;
-    clearSelectedStudent();
+    clearRightPanel();
     document.getElementById("memo-card").classList.remove("expanded");
     closeMemoEditor();
     renderClassMemo();
@@ -1169,11 +1266,13 @@
     if (!user) {
       if (unsubStudents) { unsubStudents(); unsubStudents = null; }
       if (unsubLogs) { unsubLogs(); unsubLogs = null; }
+      if (unsubLessonLogs) { unsubLessonLogs(); unsubLessonLogs = null; }
       if (unsubClassNotes) { unsubClassNotes(); unsubClassNotes = null; }
       students = [];
       logs = [];
+      lessonLogs = [];
       classNotes = {};
-      clearSelectedStudent();
+      clearRightPanel();
       initialAutoSwitched = false;
       document.getElementById("memo-card").style.display = "none";
       document.getElementById("pin-overlay").style.display = "none";
@@ -1219,17 +1318,27 @@
       const data = snap.data();
       config.badTags = Array.isArray(data.badTags) ? data.badTags : [...DEFAULT_BAD_TAGS];
       config.goodTags = Array.isArray(data.goodTags) ? data.goodTags : [...DEFAULT_GOOD_TAGS];
+      config.lessonTags = Array.isArray(data.lessonTags) ? data.lessonTags : [...DEFAULT_LESSON_TAGS];
       config.pinHash = data.pinHash || "";
+
+      const patch = {};
       if (data.schedule === undefined) {
         config.schedule = { ...DEFAULT_SCHEDULE };
-        await setDoc(ref, { schedule: config.schedule }, { merge: true });
+        patch.schedule = config.schedule;
       } else {
         config.schedule = data.schedule || {};
+      }
+      if (data.lessonTags === undefined) {
+        patch.lessonTags = config.lessonTags;
+      }
+      if (Object.keys(patch).length > 0) {
+        await setDoc(ref, patch, { merge: true });
       }
     } else {
       const defaultHash = await hashPin("8000");
       config.pinHash = defaultHash;
       config.schedule = { ...DEFAULT_SCHEDULE };
+      config.lessonTags = [...DEFAULT_LESSON_TAGS];
       await setDoc(ref, config);
     }
   }
@@ -1277,6 +1386,7 @@
   function unlockApp() {
     document.getElementById("pin-overlay").style.display = "none";
     document.getElementById("log-date").value = getTodayStr();
+    document.getElementById("lesson-date").value = getTodayStr();
     if (!unsubStudents) {
       startRealtimeSync();
     } else {
@@ -1317,6 +1427,12 @@
       if (selectedStudent) renderHistory();
     });
 
+    unsubLessonLogs = onSnapshot(collection(db, "lessonLogs"), (snap) => {
+      lessonLogs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateTeacherDeskUI();
+      if (teacherPanelOpen) renderLessonHistory();
+    });
+
     unsubClassNotes = onSnapshot(collection(db, "classNotes"), (snap) => {
       const nextNotes = {};
       snap.docs.forEach(d => { nextNotes[d.id] = d.data(); });
@@ -1335,6 +1451,7 @@
     if (classSet.length === 0) {
       select.innerHTML = `<option value="">尚無名單（請點匯入）</option>`;
       currentClass = "";
+      updateTeacherDeskUI();
       updateScheduleBanner();
       return;
     }
@@ -1357,13 +1474,14 @@
       `<option value="${c}" ${c === currentClass ? "selected" : ""}>${c} 班</option>`
     ).join("");
 
+    updateTeacherDeskUI();
     updateScheduleBanner();
   }
 
   document.getElementById("class-select").addEventListener("change", (e) => {
     currentClass = e.target.value;
     localStorage.setItem("last_selected_class", currentClass);
-    clearSelectedStudent();
+    clearRightPanel();
     document.getElementById("memo-card").classList.remove("expanded");
     closeMemoEditor();
     renderClassMemo();
@@ -1380,6 +1498,16 @@
       }
     }
     return { bad, good };
+  }
+
+  function updateTeacherDeskUI() {
+    const btn = document.getElementById("btn-teacher-desk");
+    if (!btn) return;
+    btn.classList.toggle("selected", teacherPanelOpen);
+    const count = currentClass
+      ? lessonLogs.filter(l => l.className === currentClass).length
+      : 0;
+    btn.innerHTML = `👨‍🏫 教師位${count > 0 ? `<span class="badge badge-lesson">${count}</span>` : ""}`;
   }
 
   function renderSeating() {
@@ -1434,20 +1562,142 @@
         grid.appendChild(el);
       });
     });
+
+    updateTeacherDeskUI();
   }
 
-  // ===== 學生詳情與新增紀錄 =====
+  // ===== 教師位：上課內容紀錄面板 =====
+  function openTeacherPanel() {
+    if (!currentClass) return alert("請先匯入學生名單並選擇班級");
+    selectedStudent = null;
+    teacherPanelOpen = true;
+    renderSeating();
+
+    document.getElementById("teacher-panel-title").textContent = `👨‍🏫 ${currentClass} 班 — 上課內容紀錄`;
+    document.getElementById("lesson-note").value = "";
+    document.getElementById("lesson-date").value = getTodayStr();
+    renderLessonQuickTags();
+    renderLessonHistory();
+
+    const rc = document.getElementById("right-col");
+    rc.classList.remove("has-student");
+    rc.classList.add("has-teacher");
+
+    const panel = document.getElementById("teacher-panel");
+    if (isDesktopLayout()) {
+      panel.scrollTop = 0;
+    } else {
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  document.getElementById("btn-teacher-desk").addEventListener("click", openTeacherPanel);
+
+  document.getElementById("btn-close-teacher-panel").addEventListener("click", () => {
+    clearRightPanel();
+    renderSeating();
+    if (!isDesktopLayout()) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  function renderLessonQuickTags() {
+    const container = document.getElementById("lesson-quick-tags");
+    container.innerHTML = "";
+    config.lessonTags.forEach(tag => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tag-chip lesson-chip";
+      btn.textContent = "+ " + tag;
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("lesson-note");
+        const cur = input.value.trim();
+        input.value = cur ? `${cur}、${tag}` : tag;
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  document.getElementById("btn-save-lesson").addEventListener("click", async () => {
+    if (!currentClass) return;
+    const note = document.getElementById("lesson-note").value.trim();
+    const date = document.getElementById("lesson-date").value || getTodayStr();
+    if (!note) return alert("請點選常用課程標籤或輸入上課內容");
+
+    const btn = document.getElementById("btn-save-lesson");
+    btn.disabled = true;
+    try {
+      await addDoc(collection(db, "lessonLogs"), {
+        className: currentClass,
+        date,
+        note,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("lesson-note").value = "";
+    } catch (e) {
+      alert("儲存上課內容失敗：" + e.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  function renderLessonHistory() {
+    if (!currentClass) return;
+    const listEl = document.getElementById("lesson-history-list");
+    const clsLessons = lessonLogs
+      .filter(l => l.className === currentClass)
+      .sort((a, b) => {
+        if (b.date !== a.date) return b.date.localeCompare(a.date);
+        const ta = a.createdAt?.seconds || 0;
+        const tb = b.createdAt?.seconds || 0;
+        return tb - ta;
+      });
+
+    document.getElementById("lesson-history-count").textContent = `共 ${clsLessons.length} 筆`;
+
+    if (clsLessons.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; color:var(--muted); padding:18px; font-size:0.9rem;">目前尚無任何上課內容紀錄</div>`;
+      return;
+    }
+
+    listEl.innerHTML = "";
+    clsLessons.forEach(item => {
+      const div = document.createElement("div");
+      div.className = "log-item lesson";
+      div.innerHTML = `
+        <div style="flex:1;">
+          <div class="log-date">${escapeHtml(item.date)} ・ 📘 上課內容</div>
+          <div class="log-text">${escapeHtml(item.note)}</div>
+        </div>
+        <button class="del-log-btn" title="刪除此筆紀錄">🗑️</button>
+      `;
+      div.querySelector(".del-log-btn").addEventListener("click", async () => {
+        if (!confirm(`確定刪除這筆上課內容？\n${item.date}：${item.note}`)) return;
+        try {
+          await deleteDoc(doc(db, "lessonLogs", item.id));
+        } catch (e) {
+          alert("刪除失敗：" + e.message);
+        }
+      });
+      listEl.appendChild(div);
+    });
+  }
+
+  // ===== 學生詳情與新增紀錄（含密碼與 MD） =====
   function updateStudentHeader() {
     if (!selectedStudent) return;
     document.getElementById("stu-title").textContent =
       `${selectedStudent.className} 班 ${selectedStudent.seat} 號 ${selectedStudent.name}`;
     const pwdDisplay = selectedStudent.password ? escapeHtml(selectedStudent.password) : "未設定";
+    const mdDisplay = selectedStudent.md ? escapeHtml(selectedStudent.md) : "未設定";
     document.getElementById("stu-meta").innerHTML =
       `<span>學號：<b>${escapeHtml(selectedStudent.id)}</b></span>` +
-      `<span>密碼：<span class="pwd-badge">${pwdDisplay}</span></span>`;
+      `<span>密碼：<span class="pwd-badge">${pwdDisplay}</span></span>` +
+      `<span>MD：<span class="md-badge">${mdDisplay}</span></span>`;
   }
 
   function selectStudent(stu) {
+    teacherPanelOpen = false;
     selectedStudent = stu;
     renderSeating();
     updateStudentHeader();
@@ -1456,7 +1706,9 @@
     document.getElementById("log-date").value = getTodayStr();
     setLogType("bad");
 
-    document.getElementById("right-col").classList.add("has-student");
+    const rc = document.getElementById("right-col");
+    rc.classList.remove("has-teacher");
+    rc.classList.add("has-student");
     renderHistory();
 
     const panel = document.getElementById("student-panel");
@@ -1468,7 +1720,7 @@
   }
 
   document.getElementById("btn-close-panel").addEventListener("click", () => {
-    clearSelectedStudent();
+    clearRightPanel();
     renderSeating();
     if (!isDesktopLayout()) {
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1588,7 +1840,7 @@
     });
   }
 
-  // ===== 匯入名單（6 欄：學號、姓名、年級、班級、座號、密碼；支援全部取代） =====
+  // ===== 匯入名單（7 欄：學號、姓名、年級、班級、座號、密碼、MD；支援全部取代） =====
   document.getElementById("btn-import").addEventListener("click", () => {
     document.getElementById("import-status").textContent = "";
     document.querySelector('input[name="import-mode"][value="append"]').checked = true;
@@ -1601,6 +1853,11 @@
     if (c.length >= 3 && c.startsWith(g)) return c;
     if (/^\d+$/.test(g) && /^\d+$/.test(c)) return g + c.padStart(2, "0");
     return `${g}${c}`;
+  }
+
+  function padFourDigits(val) {
+    const v = String(val ?? "").trim();
+    return /^\d{1,3}$/.test(v) ? v.padStart(4, "0") : v;
   }
 
   document.getElementById("btn-do-import").addEventListener("click", async () => {
@@ -1616,10 +1873,8 @@
       if (cols.length < 5) continue;
       if (cols[0].includes("學號") || cols[1].includes("姓名")) continue;
 
-      const [studentId, name, grade, classNum, seat, rawPwd = ""] = cols;
+      const [studentId, name, grade, classNum, seat, rawPwd = "", rawMd = ""] = cols;
       if (!studentId || !name) continue;
-
-      const password = /^\d{1,3}$/.test(rawPwd) ? rawPwd.padStart(4, "0") : rawPwd;
 
       parsed.push({
         id: studentId,
@@ -1628,12 +1883,13 @@
         classNum,
         className: formatClassName(grade, classNum),
         seat: Number(seat) || 0,
-        password
+        password: padFourDigits(rawPwd),
+        md: padFourDigits(rawMd)
       });
     }
 
     if (parsed.length === 0) {
-      return alert("無法解析任何學生資料，請確認欄位順序為：學號、姓名、年級、班級、座號、密碼");
+      return alert("無法解析任何學生資料，請確認欄位順序為：學號、姓名、年級、班級、座號、密碼、MD");
     }
 
     if (mode === "replace") {
@@ -1659,7 +1915,7 @@
           existingDocs.slice(i, i + 400).forEach(d => delBatch.delete(d.ref));
           await delBatch.commit();
         }
-        clearSelectedStudent();
+        clearRightPanel();
       }
 
       statusEl.textContent = `正在寫入 ${parsed.length} 筆學生資料...`;
@@ -1684,13 +1940,15 @@
     }
   });
 
-  // ===== 設定彈窗（課表編輯 + 增修標籤 + 修改 PIN 碼） =====
+  // ===== 設定彈窗（課表編輯 + 上課內容/違規/優良標籤 + 修改 PIN 碼） =====
   let draftBadTags = [];
   let draftGoodTags = [];
+  let draftLessonTags = [];
 
   document.getElementById("btn-settings").addEventListener("click", () => {
     draftBadTags = [...config.badTags];
     draftGoodTags = [...config.goodTags];
+    draftLessonTags = [...config.lessonTags];
     document.getElementById("new-pin-input").value = "";
     renderScheduleEditor();
     renderTagEditors();
@@ -1715,8 +1973,13 @@
   }
 
   function renderTagEditors() {
+    const lessonEl = document.getElementById("edit-lesson-tags");
     const badEl = document.getElementById("edit-bad-tags");
     const goodEl = document.getElementById("edit-good-tags");
+
+    lessonEl.innerHTML = draftLessonTags.map((t, i) =>
+      `<span class="tag-edit-pill">${escapeHtml(t)} <button data-type="lesson" data-idx="${i}">✕</button></span>`
+    ).join("");
 
     badEl.innerHTML = draftBadTags.map((t, i) =>
       `<span class="tag-edit-pill">${escapeHtml(t)} <button data-type="bad" data-idx="${i}">✕</button></span>`
@@ -1729,12 +1992,24 @@
     document.querySelectorAll(".tag-edit-pill button").forEach(btn => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.idx);
-        if (btn.dataset.type === "bad") draftBadTags.splice(idx, 1);
+        const type = btn.dataset.type;
+        if (type === "lesson") draftLessonTags.splice(idx, 1);
+        else if (type === "bad") draftBadTags.splice(idx, 1);
         else draftGoodTags.splice(idx, 1);
         renderTagEditors();
       });
     });
   }
+
+  document.getElementById("btn-add-lesson-tag").addEventListener("click", () => {
+    const input = document.getElementById("new-lesson-tag");
+    const val = input.value.trim();
+    if (val && !draftLessonTags.includes(val)) {
+      draftLessonTags.push(val);
+      input.value = "";
+      renderTagEditors();
+    }
+  });
 
   document.getElementById("btn-add-bad-tag").addEventListener("click", () => {
     const input = document.getElementById("new-bad-tag");
@@ -1771,6 +2046,7 @@
     const updated = {
       badTags: draftBadTags,
       goodTags: draftGoodTags,
+      lessonTags: draftLessonTags,
       pinHash: newPin ? await hashPin(newPin) : config.pinHash,
       schedule: newSchedule
     };
@@ -1782,6 +2058,7 @@
         localStorage.setItem("class_log_unlocked_hash", config.pinHash);
       }
       renderQuickTags();
+      renderLessonQuickTags();
       updateScheduleBanner();
       closeModal("settings-modal");
       alert("✅ 設定與課表已儲存並同步！");
@@ -1793,6 +2070,21 @@
   // ===== 匯出 CSV =====
   document.getElementById("btn-export").addEventListener("click", () => openModal("export-modal"));
 
+  function downloadCsv(filename, header, rowArrays) {
+    const csvLines = [header.join(",")];
+    rowArrays.forEach(cols => {
+      csvLines.push(cols.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+    });
+    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    closeModal("export-modal");
+  }
+
   function exportCsv(onlyCurrentClass) {
     const stuMap = new Map(students.map(s => [s.id, s]));
     const rows = logs
@@ -1803,36 +2095,33 @@
       .filter(r => !onlyCurrentClass || r.className === currentClass)
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    if (rows.length === 0) return alert("目前沒有可匯出的紀錄");
+    if (rows.length === 0) return alert("目前沒有可匯出的學生紀錄");
 
-    const header = ["日期", "班級", "座號", "學號", "姓名", "類型", "紀錄內容"];
-    const csvLines = [header.join(",")];
-    rows.forEach(r => {
-      const cols = [
-        r.date,
-        r.className,
-        r.seat,
-        r.studentId,
-        r.name,
-        r.type === "good" ? "優良" : "違規",
-        r.note
-      ].map(v => `"${String(v ?? "").replace(/"/g, '""')}"`);
-      csvLines.push(cols.join(","));
-    });
-
-    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
     const prefix = onlyCurrentClass ? `${currentClass}班_` : "全校_";
-    a.download = `${prefix}學習紀錄_${getTodayStr()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    closeModal("export-modal");
+    downloadCsv(
+      `${prefix}學習紀錄_${getTodayStr()}.csv`,
+      ["日期", "班級", "座號", "學號", "姓名", "類型", "紀錄內容"],
+      rows.map(r => [r.date, r.className, r.seat, r.studentId, r.name, r.type === "good" ? "優良" : "違規", r.note])
+    );
+  }
+
+  function exportLessonsCsv() {
+    const rows = [...lessonLogs].sort((a, b) => {
+      if (b.date !== a.date) return b.date.localeCompare(a.date);
+      return String(a.className || "").localeCompare(String(b.className || ""), "zh-TW", { numeric: true });
+    });
+    if (rows.length === 0) return alert("目前沒有可匯出的上課內容紀錄");
+
+    downloadCsv(
+      `全校_上課內容紀錄_${getTodayStr()}.csv`,
+      ["日期", "班級", "上課內容"],
+      rows.map(r => [r.date, r.className, r.note])
+    );
   }
 
   document.getElementById("btn-export-current").addEventListener("click", () => exportCsv(true));
   document.getElementById("btn-export-all").addEventListener("click", () => exportCsv(false));
+  document.getElementById("btn-export-lessons").addEventListener("click", exportLessonsCsv);
 
   // Modal 開關與工具
   window.openModal = (id) => document.getElementById(id).classList.add("open");
