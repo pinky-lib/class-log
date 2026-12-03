@@ -1086,6 +1086,16 @@
     updateTeacherDeskUI();
   }
 
+  // 切換班級後的預設面板：電腦版自動點選教師位，手機版保持收起
+  function applyDefaultPanelForClass() {
+    if (isDesktopLayout() && currentClass) {
+      openTeacherPanel(true);
+    } else {
+      clearRightPanel();
+      renderSeating();
+    }
+  }
+
   async function hashPin(pin) {
     const text = "LTJH_CLASS_LOG_" + pin;
     if (window.crypto && window.crypto.subtle) {
@@ -1145,11 +1155,10 @@
     currentClass = activeScheduledClass;
     localStorage.setItem("last_selected_class", currentClass);
     document.getElementById("class-select").value = currentClass;
-    clearRightPanel();
     document.getElementById("memo-card").classList.remove("expanded");
     closeMemoEditor();
     renderClassMemo();
-    renderSeating();
+    applyDefaultPanelForClass();
     updateScheduleBanner();
   });
 
@@ -1272,6 +1281,7 @@
       logs = [];
       lessonLogs = [];
       classNotes = {};
+      currentClass = "";
       clearRightPanel();
       initialAutoSwitched = false;
       document.getElementById("memo-card").style.display = "none";
@@ -1444,6 +1454,7 @@
   // ===== 班級選單與座位表渲染 =====
   function renderClassSelect() {
     const select = document.getElementById("class-select");
+    const prevClass = currentClass;
     const classSet = [...new Set(students.map(s => s.className))].sort((a, b) =>
       a.localeCompare(b, "zh-TW", { numeric: true })
     );
@@ -1451,7 +1462,7 @@
     if (classSet.length === 0) {
       select.innerHTML = `<option value="">尚無名單（請點匯入）</option>`;
       currentClass = "";
-      updateTeacherDeskUI();
+      clearRightPanel();
       updateScheduleBanner();
       return;
     }
@@ -1474,18 +1485,22 @@
       `<option value="${c}" ${c === currentClass ? "selected" : ""}>${c} 班</option>`
     ).join("");
 
-    updateTeacherDeskUI();
+    // 首次載入班級或班級變動時，電腦版自動顯示該班「上課內容紀錄」
+    if (currentClass && currentClass !== prevClass && isDesktopLayout()) {
+      openTeacherPanel(true);
+    } else {
+      updateTeacherDeskUI();
+    }
     updateScheduleBanner();
   }
 
   document.getElementById("class-select").addEventListener("change", (e) => {
     currentClass = e.target.value;
     localStorage.setItem("last_selected_class", currentClass);
-    clearRightPanel();
     document.getElementById("memo-card").classList.remove("expanded");
     closeMemoEditor();
     renderClassMemo();
-    renderSeating();
+    applyDefaultPanelForClass();
     updateScheduleBanner();
   });
 
@@ -1567,8 +1582,11 @@
   }
 
   // ===== 教師位：上課內容紀錄面板 =====
-  function openTeacherPanel() {
-    if (!currentClass) return alert("請先匯入學生名單並選擇班級");
+  function openTeacherPanel(isAuto = false) {
+    if (!currentClass) {
+      if (!isAuto) alert("請先匯入學生名單並選擇班級");
+      return;
+    }
     selectedStudent = null;
     teacherPanelOpen = true;
     renderSeating();
@@ -1586,12 +1604,12 @@
     const panel = document.getElementById("teacher-panel");
     if (isDesktopLayout()) {
       panel.scrollTop = 0;
-    } else {
+    } else if (!isAuto) {
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
 
-  document.getElementById("btn-teacher-desk").addEventListener("click", openTeacherPanel);
+  document.getElementById("btn-teacher-desk").addEventListener("click", () => openTeacherPanel(false));
 
   document.getElementById("btn-close-teacher-panel").addEventListener("click", () => {
     clearRightPanel();
