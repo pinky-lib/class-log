@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>電腦教室學生學習紀錄</title>
+  <!-- 離線大字庫（涵蓋 4 萬+漢字，背景載入、瀏覽器自動快取） -->
+  <script src="https://cdn.jsdelivr.net/npm/pinyin-pro@3.26.0/dist/index.js" defer></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -1128,7 +1130,7 @@
     "測驗", "實作", "演算法", "簡報講解", "作業檢討", "分組討論"
   ];
 
-  // 台灣常見破音姓氏讀音校正（僅套用於姓名第一個字）
+  // 台灣常見破音姓氏校正（套用於姓名第 1 字）
   const SURNAME_ZHUYIN = {
     "曾": "ㄗㄥ", "單": "ㄕㄢˋ", "任": "ㄖㄣˊ", "仇": "ㄑㄧㄡˊ",
     "查": "ㄓㄚ", "解": "ㄒㄧㄝˋ", "區": "ㄡ", "華": "ㄏㄨㄚˋ",
@@ -1137,7 +1139,25 @@
     "翟": "ㄓㄞˊ", "繆": "ㄇㄧㄠˋ", "應": "ㄧㄥ", "褚": "ㄔㄨˇ",
     "沈": "ㄕㄣˇ", "卜": "ㄅㄨˇ", "俞": "ㄩˊ", "尉": "ㄩˋ",
     "過": "ㄍㄨㄛ", "冼": "ㄒㄧㄢˇ", "秘": "ㄅㄧˋ", "種": "ㄔㄨㄥˊ",
-    "繁": "ㄆㄛˊ", "折": "ㄕㄜˊ", "祭": "ㄓㄞˋ", "葉": "ㄧㄝˋ"
+    "繁": "ㄆㄛˊ", "折": "ㄕㄜˊ", "祭": "ㄓㄞˋ", "葉": "ㄧㄝˋ",
+    "龐": "ㄆㄤˊ", "呂": "ㄌㄩˇ", "許": "ㄒㄩˇ", "廖": "ㄌㄧㄠˋ",
+    "蕭": "ㄒㄧㄠ", "涂": "ㄊㄨˊ", "鍾": "ㄓㄨㄥ", "莊": "ㄓㄨㄤ",
+    "連": "ㄌㄧㄢˊ", "游": "ㄧㄡˊ", "邱": "ㄑㄧㄡ", "賴": "ㄌㄞˋ",
+    "簡": "ㄐㄧㄢˇ", "龔": "ㄍㄨㄥ", "酆": "ㄈㄥ"
+  };
+
+  // 台灣姓名常見字讀音校正（補齊兩岸讀音差異與異體／罕見字）
+  const TAIWAN_CHAR_ZHUYIN = {
+    "期": "ㄑㄧˊ", "微": "ㄨㄟˊ", "薇": "ㄨㄟˊ", "誼": "ㄧˊ",
+    "惜": "ㄒㄧˊ", "夕": "ㄒㄧˋ", "企": "ㄑㄧˋ", "績": "ㄐㄧ",
+    "柏": "ㄅㄛˊ", "楷": "ㄎㄞˇ", "研": "ㄧㄢˊ", "和": "ㄏㄜˊ",
+    "澤": "ㄗㄜˊ", "耀": "ㄧㄠˋ", "曜": "ㄧㄠˋ", "樺": "ㄏㄨㄚˋ",
+    "駿": "ㄐㄩㄣˋ", "峻": "ㄐㄩㄣˋ", "竣": "ㄐㄩㄣˋ", "淳": "ㄔㄨㄣˊ",
+    "芯": "ㄒㄧㄣ", "筑": "ㄓㄨˊ", "築": "ㄓㄨˊ", "幀": "ㄓㄣˋ",
+    "綜": "ㄗㄨㄥˋ", "暉": "ㄏㄨㄟ", "輝": "ㄏㄨㄟ", "傑": "ㄐㄧㄝˊ",
+    "婕": "ㄐㄧㄝˊ", "倢": "ㄐㄧㄝˊ", "瑩": "ㄧㄥˊ", "穎": "ㄧㄥˇ",
+    "鉑": "ㄅㄛˊ", "詺": "ㄇㄧㄥˊ", "柊": "ㄓㄨㄥ", "湋": "ㄨㄟˊ",
+    "暟": "ㄎㄞˇ", "崖": "ㄧㄞˊ", "塑": "ㄙㄨˋ"
   };
 
   const PERIODS = [
@@ -1203,8 +1223,8 @@
   let initialAutoSwitched = false;
   let activeScheduledClass = "";
 
-  // ===== 注音自動查詢（萌典 API + 本機快取 + 姓氏破音校正） =====
-  const ZHUYIN_CACHE_KEY = "ltjh_zhuyin_char_cache_v1";
+  // ===== 離線大字庫優先 + 台灣姓氏/用字校正 + 萌典備援 =====
+  const ZHUYIN_CACHE_KEY = "ltjh_zhuyin_char_cache_v2";
   let zhuyinCharCache = {};
   try {
     zhuyinCharCache = JSON.parse(localStorage.getItem(ZHUYIN_CACHE_KEY) || "{}");
@@ -1218,6 +1238,98 @@
     } catch (_) {}
   }
 
+  // 漢語拼音（數字聲調）轉台灣注音符號
+  function pinyinToZhuyin(rawPy) {
+    if (!rawPy) return "";
+    let py = String(rawPy).trim().toLowerCase().replace(/ü/g, "v");
+    let tone = "";
+    const m = py.match(/([0-5])$/);
+    if (m) {
+      const t = m[1];
+      py = py.slice(0, -1);
+      if (t === "2") tone = "ˊ";
+      else if (t === "3") tone = "ˇ";
+      else if (t === "4") tone = "ˋ";
+      else if (t === "0" || t === "5") tone = "˙";
+    }
+
+    const WHOLE = {
+      zhi: "ㄓ", chi: "ㄔ", shi: "ㄕ", ri: "ㄖ",
+      zi: "ㄗ", ci: "ㄘ", si: "ㄙ",
+      yi: "ㄧ", wu: "ㄨ", yu: "ㄩ",
+      ye: "ㄧㄝ", yue: "ㄩㄝ", yuan: "ㄩㄢ",
+      yin: "ㄧㄣ", yun: "ㄩㄣ", ying: "ㄧㄥ",
+      yong: "ㄩㄥ", er: "ㄦ"
+    };
+    if (WHOLE[py]) return tone === "˙" ? `˙${WHOLE[py]}` : `${WHOLE[py]}${tone}`;
+
+    if (py.startsWith("y")) {
+      py = "i" + py.slice(1);
+    } else if (py.startsWith("w")) {
+      py = "u" + py.slice(1);
+    }
+
+    const INITIALS = [
+      ["zh", "ㄓ"], ["ch", "ㄔ"], ["sh", "ㄕ"],
+      ["b", "ㄅ"], ["p", "ㄆ"], ["m", "ㄇ"], ["f", "ㄈ"],
+      ["d", "ㄉ"], ["t", "ㄊ"], ["n", "ㄋ"], ["l", "ㄌ"],
+      ["g", "ㄍ"], ["k", "ㄎ"], ["h", "ㄏ"],
+      ["j", "ㄐ"], ["q", "ㄑ"], ["x", "ㄒ"],
+      ["r", "ㄖ"], ["z", "ㄗ"], ["c", "ㄘ"], ["s", "ㄙ"]
+    ];
+
+    let initKey = "";
+    let initZh = "";
+    for (const [k, z] of INITIALS) {
+      if (py.startsWith(k)) {
+        initKey = k;
+        initZh = z;
+        py = py.slice(k.length);
+        break;
+      }
+    }
+
+    if ((initKey === "j" || initKey === "q" || initKey === "x") && py.startsWith("u")) {
+      py = "v" + py.slice(1);
+    }
+
+    const FINALS = {
+      a: "ㄚ", o: "ㄛ", e: "ㄜ", ai: "ㄞ", ei: "ㄟ", ao: "ㄠ", ou: "ㄡ",
+      an: "ㄢ", en: "ㄣ", ang: "ㄤ", eng: "ㄥ", er: "ㄦ",
+      i: "ㄧ", ia: "ㄧㄚ", io: "ㄧㄛ", ie: "ㄧㄝ", iai: "ㄧㄞ",
+      iao: "ㄧㄠ", iu: "ㄧㄡ", iou: "ㄧㄡ", ian: "ㄧㄢ", in: "ㄧㄣ",
+      iang: "ㄧㄤ", ing: "ㄧㄥ", iong: "ㄩㄥ",
+      u: "ㄨ", ua: "ㄨㄚ", uo: "ㄨㄛ", uai: "ㄨㄞ", ui: "ㄨㄟ", uei: "ㄨㄟ",
+      uan: "ㄨㄢ", un: "ㄨㄣ", uen: "ㄨㄣ", uang: "ㄨㄤ", ong: "ㄨㄥ", ueng: "ㄨㄥ",
+      v: "ㄩ", ve: "ㄩㄝ", van: "ㄩㄢ", vn: "ㄩㄣ"
+    };
+
+    const finalZh = FINALS[py];
+    if (!finalZh) return "";
+    const body = initZh + finalZh;
+    return tone === "˙" ? `˙${body}` : `${body}${tone}`;
+  }
+
+  // 同步查詢單字注音（優先：台灣姓氏/用字表 → 離線 pinyin-pro → 本機快取）
+  function lookupCharZhuyinSync(ch, isSurname) {
+    if (!/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff\u{20000}-\u{2ffff}]/u.test(ch)) return ch;
+    if (isSurname && SURNAME_ZHUYIN[ch]) return SURNAME_ZHUYIN[ch];
+    if (TAIWAN_CHAR_ZHUYIN[ch]) return TAIWAN_CHAR_ZHUYIN[ch];
+
+    if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+      try {
+        const py = window.pinyinPro.pinyin(ch, { toneType: "num", v: true });
+        if (py && py !== ch && /^[a-zü]+[0-5]?$/i.test(py.trim())) {
+          const zh = pinyinToZhuyin(py);
+          if (zh) return zh;
+        }
+      } catch (_) {}
+    }
+
+    if (zhuyinCharCache[ch]) return zhuyinCharCache[ch];
+    return null;
+  }
+
   function cleanBopomofo(raw) {
     if (!raw) return "";
     let s = String(raw).replace(/[（(][^）)]*[）)]/g, "").trim();
@@ -1225,10 +1337,9 @@
     return s;
   }
 
-  async function fetchCharZhuyin(ch) {
-    if (!/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(ch)) return ch;
+  // 最後備援：僅在離線字庫未收錄或未載入時才向萌典查詢（含異體字追蹤）
+  async function fetchCharZhuyinMoedict(ch, depth = 0) {
     if (zhuyinCharCache[ch]) return zhuyinCharCache[ch];
-
     try {
       const res = await fetch(`https://www.moedict.tw/uni/${encodeURIComponent(ch)}`);
       if (!res.ok) return "?";
@@ -1240,46 +1351,63 @@
         saveZhuyinCache();
         return cleaned;
       }
+      // 追蹤萌典異體字定義（例如：「峰」之異體）
+      if (depth < 1) {
+        const defText = data?.heteronyms?.[0]?.definitions?.[0]?.def || "";
+        const m = defText.match(/[「『](.)[」』]之?異體/);
+        if (m && m[1] && m[1] !== ch) {
+          const canonical = lookupCharZhuyinSync(m[1], false) || await fetchCharZhuyinMoedict(m[1], depth + 1);
+          if (canonical && canonical !== "?") {
+            zhuyinCharCache[ch] = canonical;
+            saveZhuyinCache();
+            return canonical;
+          }
+        }
+      }
     } catch (_) {}
     return "?";
-  }
-
-  async function resolveNameZhuyin(name) {
-    const chars = Array.from(String(name || "").trim());
-    if (chars.length === 0) return "";
-    const results = await Promise.all(chars.map((ch, idx) => {
-      if (idx === 0 && SURNAME_ZHUYIN[ch]) return Promise.resolve(SURNAME_ZHUYIN[ch]);
-      return fetchCharZhuyin(ch);
-    }));
-    return results.join(" ");
   }
 
   async function renderStudentZhuyin(stu) {
     const textEl = document.getElementById("stu-zhuyin-text");
     if (!stu) return;
 
-    // 若老師已手動校正過讀音，直接顯示雲端儲存值
+    // 1. 老師手動校正過的讀音最優先
     if (stu.zhuyin && stu.zhuyin.trim()) {
       textEl.textContent = stu.zhuyin.trim();
       textEl.classList.remove("loading");
       return;
     }
 
-    const targetId = stu.id;
-    textEl.textContent = "查詢注音中...";
-    textEl.classList.add("loading");
-
-    const autoReading = await resolveNameZhuyin(stu.name);
-    // 確認使用者尚未切換到其他學生
-    if (!selectedStudent || selectedStudent.id !== targetId) return;
-
-    if (autoReading && autoReading.replace(/[?\s]/g, "")) {
-      textEl.textContent = autoReading;
-      textEl.classList.remove("loading");
-    } else {
-      textEl.textContent = "無法自動查詢（點 ✏️ 手動輸入）";
-      textEl.classList.add("loading");
+    const chars = Array.from(String(stu.name || "").trim());
+    if (chars.length === 0) {
+      textEl.textContent = "";
+      return;
     }
+
+    // 2. 離線同步查詢（0 延遲直接顯示）
+    const syncResults = chars.map((ch, idx) => lookupCharZhuyinSync(ch, idx === 0));
+    const hasMissing = syncResults.some(r => r === null);
+
+    if (!hasMissing) {
+      textEl.textContent = syncResults.join(" ");
+      textEl.classList.remove("loading");
+      return;
+    }
+
+    // 3. 若有極少數未命中字，先顯示已知部分，背景補查萌典
+    const targetId = stu.id;
+    textEl.textContent = syncResults.map(r => r || "…").join(" ");
+    textEl.classList.remove("loading");
+
+    const finalResults = await Promise.all(chars.map((ch, idx) => {
+      if (syncResults[idx] !== null) return Promise.resolve(syncResults[idx]);
+      return fetchCharZhuyinMoedict(ch);
+    }));
+
+    if (!selectedStudent || selectedStudent.id !== targetId) return;
+    textEl.textContent = finalResults.join(" ");
+    textEl.classList.remove("loading");
   }
 
   async function editCurrentStudentZhuyin() {
