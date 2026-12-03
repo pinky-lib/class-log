@@ -357,8 +357,42 @@
       border-bottom: 1px solid var(--border);
     }
     .student-title { font-size: 1.2rem; font-weight: 800; }
+
+    /* 樣式 2：標題下方獨立一行顯示注音 */
+    .stu-zhuyin-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      min-height: 26px;
+    }
+    .stu-zhuyin-text {
+      font-size: 1.08rem;
+      font-weight: 500;
+      color: #475569;
+      letter-spacing: 1px;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+    .stu-zhuyin-text.loading {
+      font-size: 0.88rem;
+      color: #94a3b8;
+      letter-spacing: 0;
+    }
+    .zhuyin-edit-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      line-height: 1.3;
+    }
+    .zhuyin-edit-btn:hover { background: #e2e8f0; }
+    .zhuyin-edit-btn:active { transform: scale(0.94); }
+
     .student-meta {
-      font-size: 0.92rem; color: var(--muted); margin-top: 4px;
+      font-size: 0.92rem; color: var(--muted); margin-top: 5px;
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
     }
     .pwd-badge {
@@ -512,7 +546,7 @@
       outline: none; border-color: var(--primary); background: var(--primary-light);
     }
 
-    /* ===== 手機版專用（維持 iPhone 原始完美顯示，僅姓名已為非粗體） ===== */
+    /* ===== 手機版專用（維持 iPhone 原始完美顯示） ===== */
     @media (max-width: 540px) {
       .seating-grid, .podium-row { grid-template-columns: 1fr 1fr 20px 1fr 1fr; gap: 4px; }
       .seat-btn { min-height: 50px; padding: 2px 1px; }
@@ -707,6 +741,9 @@
       .student-title {
         font-size: 1.35rem;
       }
+      .stu-zhuyin-text {
+        font-size: 1.18rem;
+      }
       .student-meta {
         font-size: 1.02rem;
       }
@@ -896,6 +933,11 @@
       <div class="student-header">
         <div>
           <div class="student-title" id="stu-title"></div>
+          <!-- 樣式 2：獨立一行姓名注音 + 手動校正鈕 -->
+          <div class="stu-zhuyin-row" id="stu-zhuyin-row">
+            <span class="stu-zhuyin-text" id="stu-zhuyin-text" title="點此手動修正讀音"></span>
+            <button type="button" class="zhuyin-edit-btn" id="btn-edit-zhuyin" title="手動修改讀音">✏️</button>
+          </div>
           <div class="student-meta" id="stu-meta"></div>
         </div>
         <button class="close-panel-btn" id="btn-close-panel">✕ 關閉<span class="mobile-only-text">並回到座位表</span></button>
@@ -1086,6 +1128,18 @@
     "測驗", "實作", "演算法", "簡報講解", "作業檢討", "分組討論"
   ];
 
+  // 台灣常見破音姓氏讀音校正（僅套用於姓名第一個字）
+  const SURNAME_ZHUYIN = {
+    "曾": "ㄗㄥ", "單": "ㄕㄢˋ", "任": "ㄖㄣˊ", "仇": "ㄑㄧㄡˊ",
+    "查": "ㄓㄚ", "解": "ㄒㄧㄝˋ", "區": "ㄡ", "華": "ㄏㄨㄚˋ",
+    "蓋": "ㄍㄜˇ", "紀": "ㄐㄧˋ", "樂": "ㄩㄝˋ", "柏": "ㄅㄛˊ",
+    "朴": "ㄆㄧㄠˊ", "盛": "ㄕㄥˋ", "粘": "ㄋㄧㄢˊ", "葛": "ㄍㄜˇ",
+    "翟": "ㄓㄞˊ", "繆": "ㄇㄧㄠˋ", "應": "ㄧㄥ", "褚": "ㄔㄨˇ",
+    "沈": "ㄕㄣˇ", "卜": "ㄅㄨˇ", "俞": "ㄩˊ", "尉": "ㄩˋ",
+    "過": "ㄍㄨㄛ", "冼": "ㄒㄧㄢˇ", "秘": "ㄅㄧˋ", "種": "ㄔㄨㄥˊ",
+    "繁": "ㄆㄛˊ", "折": "ㄕㄜˊ", "祭": "ㄓㄞˋ", "葉": "ㄧㄝˋ"
+  };
+
   const PERIODS = [
     { id: 1, label: "第1節", timeText: "08:20-09:05", startMin: 8 * 60 + 20,  endMin: 9 * 60 + 5 },
     { id: 2, label: "第2節", timeText: "09:15-10:00", startMin: 9 * 60 + 15,  endMin: 10 * 60 + 0 },
@@ -1148,6 +1202,119 @@
   let unsubClassNotes = null;
   let initialAutoSwitched = false;
   let activeScheduledClass = "";
+
+  // ===== 注音自動查詢（萌典 API + 本機快取 + 姓氏破音校正） =====
+  const ZHUYIN_CACHE_KEY = "ltjh_zhuyin_char_cache_v1";
+  let zhuyinCharCache = {};
+  try {
+    zhuyinCharCache = JSON.parse(localStorage.getItem(ZHUYIN_CACHE_KEY) || "{}");
+  } catch (_) {
+    zhuyinCharCache = {};
+  }
+
+  function saveZhuyinCache() {
+    try {
+      localStorage.setItem(ZHUYIN_CACHE_KEY, JSON.stringify(zhuyinCharCache));
+    } catch (_) {}
+  }
+
+  function cleanBopomofo(raw) {
+    if (!raw) return "";
+    let s = String(raw).replace(/[（(][^）)]*[）)]/g, "").trim();
+    s = s.split(/[\s、,;；]+/)[0] || "";
+    return s;
+  }
+
+  async function fetchCharZhuyin(ch) {
+    if (!/[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]/.test(ch)) return ch;
+    if (zhuyinCharCache[ch]) return zhuyinCharCache[ch];
+
+    try {
+      const res = await fetch(`https://www.moedict.tw/uni/${encodeURIComponent(ch)}`);
+      if (!res.ok) return "?";
+      const data = await res.json();
+      const rawBopomofo = data?.heteronyms?.[0]?.bopomofo || "";
+      const cleaned = cleanBopomofo(rawBopomofo);
+      if (cleaned) {
+        zhuyinCharCache[ch] = cleaned;
+        saveZhuyinCache();
+        return cleaned;
+      }
+    } catch (_) {}
+    return "?";
+  }
+
+  async function resolveNameZhuyin(name) {
+    const chars = Array.from(String(name || "").trim());
+    if (chars.length === 0) return "";
+    const results = await Promise.all(chars.map((ch, idx) => {
+      if (idx === 0 && SURNAME_ZHUYIN[ch]) return Promise.resolve(SURNAME_ZHUYIN[ch]);
+      return fetchCharZhuyin(ch);
+    }));
+    return results.join(" ");
+  }
+
+  async function renderStudentZhuyin(stu) {
+    const textEl = document.getElementById("stu-zhuyin-text");
+    if (!stu) return;
+
+    // 若老師已手動校正過讀音，直接顯示雲端儲存值
+    if (stu.zhuyin && stu.zhuyin.trim()) {
+      textEl.textContent = stu.zhuyin.trim();
+      textEl.classList.remove("loading");
+      return;
+    }
+
+    const targetId = stu.id;
+    textEl.textContent = "查詢注音中...";
+    textEl.classList.add("loading");
+
+    const autoReading = await resolveNameZhuyin(stu.name);
+    // 確認使用者尚未切換到其他學生
+    if (!selectedStudent || selectedStudent.id !== targetId) return;
+
+    if (autoReading && autoReading.replace(/[?\s]/g, "")) {
+      textEl.textContent = autoReading;
+      textEl.classList.remove("loading");
+    } else {
+      textEl.textContent = "無法自動查詢（點 ✏️ 手動輸入）";
+      textEl.classList.add("loading");
+    }
+  }
+
+  async function editCurrentStudentZhuyin() {
+    if (!selectedStudent) return;
+    const textEl = document.getElementById("stu-zhuyin-text");
+    const currentDisplay = textEl.classList.contains("loading") ? "" : textEl.textContent.trim();
+    const initialVal = (selectedStudent.zhuyin || currentDisplay || "").trim();
+
+    const input = prompt(
+      `修改「${selectedStudent.name}」的注音（留空可恢復系統自動查詢）：`,
+      initialVal
+    );
+    if (input === null) return;
+
+    const newVal = input.trim();
+    try {
+      await setDoc(doc(db, "students", selectedStudent.id), { zhuyin: newVal }, { merge: true });
+      selectedStudent.zhuyin = newVal;
+      renderStudentZhuyin(selectedStudent);
+    } catch (e) {
+      alert("儲存注音失敗：" + e.message);
+    }
+  }
+
+  document.getElementById("btn-edit-zhuyin").addEventListener("click", editCurrentStudentZhuyin);
+  document.getElementById("stu-zhuyin-text").addEventListener("click", editCurrentStudentZhuyin);
+
+  // ===== 手機版捲動定位修正（精準扣除置頂控制列高度，避免遮住學生姓名） =====
+  function scrollToPanelMobile(panel) {
+    requestAnimationFrame(() => {
+      const headerHeight = document.querySelector("header")?.offsetHeight || 0;
+      const top = panel.getBoundingClientRect().top + window.scrollY - headerHeight - 10;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    });
+  }
 
   function isDesktopLayout() {
     return window.innerWidth >= 960;
@@ -1680,7 +1847,7 @@
     if (isDesktopLayout()) {
       panel.scrollTop = 0;
     } else if (!isAuto) {
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToPanelMobile(panel);
     }
   }
 
@@ -1776,7 +1943,7 @@
     });
   }
 
-  // ===== 學生詳情與新增紀錄（含密碼與 MD） =====
+  // ===== 學生詳情與新增紀錄（含樣式 2 注音、密碼與 MD） =====
   function updateStudentHeader() {
     if (!selectedStudent) return;
     document.getElementById("stu-title").textContent =
@@ -1787,6 +1954,7 @@
       `<span>學號：<b>${escapeHtml(selectedStudent.id)}</b></span>` +
       `<span>密碼：<span class="pwd-badge">${pwdDisplay}</span></span>` +
       `<span>MD：<span class="md-badge">${mdDisplay}</span></span>`;
+    renderStudentZhuyin(selectedStudent);
   }
 
   function selectStudent(stu) {
@@ -1808,7 +1976,7 @@
     if (isDesktopLayout()) {
       panel.scrollTop = 0;
     } else {
-      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToPanelMobile(panel);
     }
   }
 
